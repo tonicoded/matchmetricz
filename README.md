@@ -231,16 +231,27 @@ anything failing loudly, so this test is the guard against that.
 
 ## Deploying
 
-GitHub → Vercel. No environment variables are required.
+GitHub → Vercel. No environment variables are required to get a working
+deployment: every source is free and keyless.
 
 ```bash
 git push                       # then import the repo at vercel.com/new
 ```
 
+Verified from a clean clone: `npm ci && npm run build && npx next start` serves
+every route. The build prerenders the static pages, which fills Next's fetch
+cache, and that cache ships with the deployment — so the first visitor after a
+deploy does not pay for a cold fit either.
+
 `vercel.json` registers one cron job (`/api/cron/warm`, daily at 05:00 UTC —
 the most the free plan allows). It pre-builds the model fits, the Elo table and
 the track record so no visitor pays for a cold fit, which takes about ten
-seconds. Set `CRON_SECRET` in the project to lock that endpoint down.
+seconds.
+
+**Set `CRON_SECRET` in the Vercel project.** Without it that endpoint is open,
+and it is the one route that costs real function time — on a public repo the
+path is public too. Vercel sends the header automatically once the variable
+exists; nothing else needs changing.
 
 Caching strategy, all on the free tier:
 
