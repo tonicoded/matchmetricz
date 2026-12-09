@@ -67,9 +67,10 @@ async function HeroSection() {
   // Both are already cached by the time the rest of the page renders, so this
   // pair costs nothing extra — and it keeps a measured number in the hero
   // instead of a slogan.
-  const [fixtures, record] = await Promise.all([
+  const [fixtures, record, news] = await Promise.all([
     soft(() => upcomingMatches(7), [] as Match[], 'hero fixtures'),
     soft(() => trackRecord(), null, 'hero track record'),
+    soft(() => allNews(4), [], 'hero news'),
   ]);
   const leagues = new Set(fixtures.map((m) => m.leagueId)).size;
   return (
@@ -77,6 +78,7 @@ async function HeroSection() {
       fixtures={fixtures.length}
       leagues={leagues || LEAGUES.length}
       accuracy={record && record.overall.matches > 0 ? record.overall.accuracy : undefined}
+      news={news}
     />
   );
 }
@@ -94,7 +96,13 @@ async function TodaySection() {
   const headline = live.length ? 'Live now' : upcoming.length ? 'Kicking off next' : 'Latest results';
   const shown = (live.length ? live : upcoming.length ? upcoming : finished).slice(0, 4);
 
-  const predictions = shown.length && !finished.length ? await soft(() => predictMany(shown), new Map(), 'today predictions') : new Map();
+  // Predict whatever has not kicked off yet. The old condition dropped the
+  // predictions for the whole strip as soon as one match on the card had
+  // finished, which is most of a Saturday evening.
+  const toPredict = shown.filter((match) => match.state !== 'post');
+  const predictions = toPredict.length
+    ? await soft(() => predictMany(toPredict), new Map(), 'today predictions')
+    : new Map();
 
   return (
     <Card>
@@ -201,7 +209,11 @@ async function AccuracyCard() {
 }
 
 async function NewsSection() {
-  const items = await soft(() => allNews(7), [], 'dashboard news');
+  // Skips what the hero is already showing. Both calls hit the same cached
+  // list, so this costs nothing and simply avoids printing the lead story
+  // twice on one screen.
+  const all = await soft(() => allNews(12), [], 'dashboard news');
+  const items = all.slice(4);
   return (
     <Card>
       <CardHeader title="Football news" action="All news" actionHref="/news" />

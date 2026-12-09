@@ -1,84 +1,157 @@
 import Link from 'next/link';
+import type { NewsItem } from '@/lib/types';
 import { IconArrow } from './icons';
+import { timeAgo } from './NewsList';
 
-/** Dashboard hero.
+/** The live headline panel that fills the right of the hero.
  *
- *  No player photography anywhere in the app — licensing — so the backdrop is
- *  an abstract pitch in brand colours: a centre circle, a penalty box and the
- *  speed lines from the logo, all at low contrast so the headline stays the
- *  loudest thing on the screen.
- */
-function Pitch() {
+ *  This space used to hold an abstract pitch drawing. Decoration earns
+ *  nothing on the busiest surface in the app, so it now carries real,
+ *  moving content instead: the newest football story with its publisher's
+ *  own image, and the three behind it. */
+function LiveHeadlines({ items }: { items: NewsItem[] }) {
+  // The lead slot needs a picture to work, so lead with the newest item that
+  // has one rather than forcing the newest item into a slot it cannot fill.
+  const lead = items.find((item) => item.image) ?? items[0];
+  const rest = items.filter((item) => item.id !== lead?.id).slice(0, 3);
+
+  if (!lead) {
+    return (
+      <div className="flex h-full min-h-[220px] items-center justify-center">
+        <p className="text-[12.5px] text-faint">Headlines are unavailable right now.</p>
+      </div>
+    );
+  }
+
   return (
-    <svg
-      aria-hidden
-      viewBox="0 0 900 420"
-      preserveAspectRatio="xMaxYMid slice"
-      className="pointer-events-none absolute inset-y-0 right-0 h-full w-[72%]"
-    >
-      <defs>
-        <linearGradient id="hero-line" x1="0" y1="0" x2="1" y2="0.3">
-          <stop offset="0%" stopColor="#1CDF33" stopOpacity="0" />
-          <stop offset="45%" stopColor="#1CDF33" stopOpacity="0.4" />
-          <stop offset="100%" stopColor="#D4FF00" stopOpacity="0.22" />
-        </linearGradient>
-        <linearGradient id="hero-speed" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#1CDF33" stopOpacity="0" />
-          <stop offset="100%" stopColor="#39FF14" stopOpacity="0.5" />
-        </linearGradient>
-        <radialGradient id="hero-glow" cx="0.72" cy="0.42" r="0.62">
-          <stop offset="0%" stopColor="#1CDF33" stopOpacity="0.14" />
-          <stop offset="100%" stopColor="#1CDF33" stopOpacity="0" />
-        </radialGradient>
-      </defs>
+    <div className="flex h-full flex-col">
+      <div className="flex items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-2">
+          <span className="relative flex h-2 w-2 items-center justify-center">
+            <span className="absolute h-2 w-2 animate-ping rounded-full bg-neon/60" />
+            <span className="relative h-[5px] w-[5px] rounded-full bg-neon" />
+          </span>
+          <span className="eyebrow !text-neon">Live feed</span>
+        </span>
+        <Link
+          href="/news"
+          className="focus-ring group inline-flex items-center gap-1 rounded-md text-[12px] font-medium text-muted transition-colors hover:text-chalk"
+        >
+          All news
+          <IconArrow className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+        </Link>
+      </div>
 
-      <rect width="900" height="420" fill="url(#hero-glow)" />
+      <a
+        href={lead.url}
+        target="_blank"
+        rel="noreferrer noopener"
+        className="focus-ring group mt-3 block overflow-hidden rounded-[14px] border border-line transition-colors hover:border-line-strong"
+      >
+        {lead.image && (
+          // Hotlinked from the publisher at their own resolution — nothing is
+          // bundled and no photograph is ever rehosted here.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={lead.image}
+            alt=""
+            loading="eager"
+            className="aspect-[16/9] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          />
+        )}
+        <div className="p-3.5">
+          <p className="line-clamp-2 text-[13.5px] font-semibold leading-snug text-chalk">
+            {lead.title}
+          </p>
+          <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-faint">
+            <span className="font-medium text-muted">{lead.source}</span>
+            <span aria-hidden>·</span>
+            <time dateTime={lead.publishedAt} suppressHydrationWarning>
+              {timeAgo(lead.publishedAt)}
+            </time>
+          </p>
+        </div>
+      </a>
 
-      <g stroke="url(#hero-line)" strokeWidth="1.25" fill="none">
-        <path d="M470 -40 L370 460" />
-        <circle cx="470" cy="210" r="112" />
-        <circle cx="470" cy="210" r="3.5" fill="#1CDF33" fillOpacity="0.4" stroke="none" />
-        <path d="M900 62 H690 V358 H900" />
-        <path d="M900 132 H790 V288 H900" />
-        <path d="M690 210 a 66 66 0 0 0 -66 -66 M624 276 a 66 66 0 0 0 66 -66" />
-      </g>
-
-      {/* The logo's speed lines, echoed at the edge of legibility. */}
-      <g stroke="url(#hero-speed)" strokeWidth="2.5" strokeLinecap="round" fill="none" opacity="0.5">
-        {[96, 140, 184, 228, 272, 316].map((y, index) => (
-          <path key={y} d={`M${150 + index * 18} ${y} H${300 + index * 44}`} />
+      <ul className="mt-1 flex flex-col divide-y divide-line">
+        {rest.map((item) => (
+          <li key={item.id}>
+            <a
+              href={item.url}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="focus-ring group block py-2.5"
+            >
+              <p className="line-clamp-2 text-[12.5px] font-medium leading-snug text-silver transition-colors group-hover:text-chalk">
+                {item.title}
+              </p>
+              <p className="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-faint">
+                <span>{item.source}</span>
+                <span aria-hidden>·</span>
+                <time dateTime={item.publishedAt} suppressHydrationWarning>
+                  {timeAgo(item.publishedAt)}
+                </time>
+              </p>
+            </a>
+          </li>
         ))}
-      </g>
-    </svg>
+      </ul>
+    </div>
   );
 }
 
-export function Hero({ fixtures, leagues, accuracy }: { fixtures: number; leagues: number; accuracy?: number }) {
+export function Hero({
+  fixtures,
+  leagues,
+  accuracy,
+  news = [],
+}: {
+  fixtures: number;
+  leagues: number;
+  accuracy?: number;
+  news?: NewsItem[];
+}) {
   return (
     <section className="relative overflow-hidden rounded-[22px] border border-line bg-[#060907]">
-      <Pitch />
+      {/* A single soft wash off the right edge, instead of a drawing. It is
+          there to stop the panel reading as a flat rectangle, and that is
+          all it is asked to do. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(120% 90% at 86% 18%, rgba(28,223,51,0.10) 0%, rgba(28,223,51,0.03) 42%, transparent 72%)',
+        }}
+      />
 
-      <div className="relative px-5 pb-6 pt-9 sm:px-9 sm:pb-7 sm:pt-12 lg:pt-16">
-        <p className="eyebrow">Football intelligence</p>
+      <div className="relative grid lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
+        <div className="flex flex-col justify-center px-5 pb-8 pt-9 sm:px-9 sm:pt-12 lg:py-10">
+          <p className="eyebrow">Football intelligence</p>
 
-        <h1 className="display mt-3 text-[46px] text-chalk sm:text-[68px] lg:text-[84px]">
-          <span>Match</span>
-          <span className="brand-text">Metricz</span>
-        </h1>
+          <h1 className="display mt-3 text-[46px] text-chalk sm:text-[62px] lg:text-[72px]">
+            <span>Match</span>
+            <span className="brand-text">Metricz</span>
+          </h1>
 
-        <p className="mt-4 max-w-[30rem] text-[14px] leading-relaxed text-silver sm:text-[15.5px]">
-          A probability, a predicted scoreline and the reasoning behind it — for every fixture in
-          Europe&rsquo;s top competitions. We publish how often it is right.
-        </p>
+          <p className="mt-4 max-w-[28rem] text-[14px] leading-relaxed text-silver sm:text-[15px]">
+            A probability, a predicted scoreline and the reasoning behind it — for every fixture in
+            Europe&rsquo;s top competitions. We publish how often it is right.
+          </p>
 
-        <div className="mt-7 flex flex-wrap items-center gap-2.5">
-          <Link href="/predictions" className="btn btn-primary group">
-            Today&rsquo;s predictions
-            <IconArrow className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-          </Link>
-          <Link href="/track-record" className="btn btn-ghost">
-            How accurate is it?
-          </Link>
+          <div className="mt-7 flex flex-wrap items-center gap-2.5">
+            <Link href="/predictions" className="btn btn-primary group">
+              Today&rsquo;s predictions
+              <IconArrow className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </Link>
+            <Link href="/track-record" className="btn btn-ghost">
+              How accurate is it?
+            </Link>
+          </div>
+        </div>
+
+        <div className="border-t border-line px-5 py-5 sm:px-9 lg:border-l lg:border-t-0 lg:px-6">
+          <LiveHeadlines items={news} />
         </div>
       </div>
 

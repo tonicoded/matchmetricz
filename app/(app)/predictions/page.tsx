@@ -83,17 +83,24 @@ function Filters({ league, sort, windowDays }: { league: LeagueId | null; sort: 
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] uppercase tracking-wide text-faint">Sort</span>
-        <Link href={href({ sort: 'confidence' })} className={pill(sort === 'confidence')}>Confidence</Link>
-        <Link href={href({ sort: 'kickoff' })} className={pill(sort === 'kickoff')}>Kickoff</Link>
+      {/* Two groups, each kept whole. Flow-wrapping them as one row split
+          "Next" from its own options on a phone, so the stray label read as
+          part of the sort control. */}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <div className="flex items-center gap-2">
+          <span className="eyebrow !text-[10px]">Sort</span>
+          <Link href={href({ sort: 'confidence' })} className={pill(sort === 'confidence')}>Confidence</Link>
+          <Link href={href({ sort: 'kickoff' })} className={pill(sort === 'kickoff')}>Kickoff</Link>
+        </div>
 
-        <span className="ml-3 text-[11px] uppercase tracking-wide text-faint">Next</span>
-        {WINDOWS.map((days) => (
-          <Link key={days} href={href({ window: days })} className={pill(windowDays === days)}>
-            {days} days
-          </Link>
-        ))}
+        <div className="flex items-center gap-2">
+          <span className="eyebrow !text-[10px]">Next</span>
+          {WINDOWS.map((days) => (
+            <Link key={days} href={href({ window: days })} className={pill(windowDays === days)}>
+              {days} days
+            </Link>
+          ))}
+        </div>
       </div>
     </div>
   );
