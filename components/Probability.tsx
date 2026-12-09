@@ -94,54 +94,6 @@ export function OutcomeTriple({
 }
 
 /** Model probability against the margin-free market price. */
-export function MarketCompare({ prediction }: { prediction: Prediction }) {
-  const implied = prediction.market?.implied;
-  if (!implied || !prediction.edge) return null;
-
-  const rows = [
-    { label: 'Home', model: prediction.probabilities.home, market: implied.home, edge: prediction.edge.home },
-    { label: 'Draw', model: prediction.probabilities.draw, market: implied.draw, edge: prediction.edge.draw },
-    { label: 'Away', model: prediction.probabilities.away, market: implied.away, edge: prediction.edge.away },
-  ];
-
-  return (
-    <div className="overflow-hidden rounded-[13px] border border-line">
-      <table className="w-full text-[12.5px]">
-        <thead>
-          <tr className="bg-white/[0.025] text-[11px] uppercase tracking-wide text-faint">
-            <th className="px-3.5 py-2 text-left font-medium">Outcome</th>
-            <th className="px-3.5 py-2 text-right font-medium">Model</th>
-            <th className="px-3.5 py-2 text-right font-medium">Market</th>
-            <th className="px-3.5 py-2 text-right font-medium">Difference</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.label} className="border-t border-line">
-              <td className="px-3.5 py-2.5 text-silver">{row.label}</td>
-              <td className="px-3.5 py-2.5 text-right tabular text-chalk">{pct(row.model, 1)}</td>
-              <td className="px-3.5 py-2.5 text-right tabular text-muted">{pct(row.market, 1)}</td>
-              <td
-                className={`px-3.5 py-2.5 text-right tabular font-medium ${
-                  row.edge > 0.02 ? 'text-neon' : row.edge < -0.02 ? 'text-loss' : 'text-muted'
-                }`}
-              >
-                {row.edge > 0 ? '+' : ''}
-                {(row.edge * 100).toFixed(1)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="border-t border-line bg-white/[0.015] px-3.5 py-2.5 text-[11.5px] leading-relaxed text-faint">
-        Market shown is {prediction.market?.source} with the bookmaker margin removed
-        {prediction.market?.overround ? ` (overround ${((prediction.market.overround - 1) * 100).toFixed(1)}%)` : ''}.
-        A difference is not a tip — the closing line is usually the sharper number.
-      </p>
-    </div>
-  );
-}
-
 /** Ring colours by rank: leader, runner-up, outsider. */
 const RING_STROKES = ['var(--neon)', 'rgba(255,255,255,0.30)', 'rgba(255,255,255,0.11)'];
 

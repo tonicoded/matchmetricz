@@ -23,7 +23,7 @@ cache and throttle on our side so the browser never touches a third party.
 |---|---|
 | `/` | Hero, today's live or next fixtures, strongest calls, table widget, news, accuracy summary |
 | `/matches` | Fixtures and live scores by date and competition, with search |
-| `/match/[league]/[id]` | The core page: probabilities, predicted score, top 5 scorelines, O/U 2.5, BTTS, "why this prediction", H2H, form, home/away splits, model vs market |
+| `/match/[league]/[id]` | The core page: probabilities, predicted score, top 5 scorelines, O/U 2.5, BTTS, "why this prediction", both starting elevens drawn on a pitch, every bookmaker price beside the model's own, H2H, form, home/away splits |
 | `/predictions` | Every upcoming fixture, sortable by confidence or kickoff |
 | `/leagues` | Live standings per competition |
 | `/track-record` | Measured accuracy: 1X2 %, Brier, log loss, calibration curve, per league, against the bookmaker baseline |
@@ -55,7 +55,8 @@ All free, all keyless. Verified end to end by `npm run probe`.
 
 | Source | Used for | Notes |
 |---|---|---|
-| **ESPN site API** | Fixtures, live scores and clock, red cards, starting elevens, standings, crests, bookmaker moneylines, H2H, form | Unofficial and undocumented. Every response is Zod-checked and each widget degrades on its own. Requires a browser `User-Agent` or it returns 403. Team sheets appear about an hour before kick-off. |
+| **ESPN site API** | Fixtures, live scores and clock, red cards, starting elevens with positions and club colours, per-player goals and cards, standings, crests, H2H, form | Unofficial and undocumented. Every response is Zod-checked and each widget degrades on its own. Requires a browser `User-Agent` or it returns 403. Team sheets appear about an hour before kick-off. |
+| **ESPN entity API** | Every bookmaker price on a fixture, with each book's own notation and its over/under line | The summary endpoint collapses a fixture down to one book; this is the only free place the rest survive. Typically two books, sometimes one. The feed also carries affiliate bet-slip links for every price — we parse prices and drop the links. |
 | **football-data.co.uk** | Training data: 3+ seasons per league with shots, shots on target, corners, cards and closing odds | Static CSVs. This is what the model is fitted on and graded against. It does **not** carry xG in any league or season we read, despite the documented `HxG`/`AxG` columns — the parser fills them if they ever appear. |
 | **Google News RSS** | Widens the news feed to every indexed publisher | UK edition on purpose — a US edition returns gridiron for "football". |
 | **Publisher RSS** | BBC Sport, Sky Sports, MARCA, 90min, Football365, NU.nl, VoetbalPrimeur | Read politely, cached 15 minutes. |
@@ -306,6 +307,7 @@ lib/
     engine.ts         the one place a prediction is produced
     backtest.ts       walk-forward evaluation
     track-record.ts   what the public page reports
+  pitch.ts            team sheet -> coordinates, and kit colours
   ai/coach.ts         AICoachProvider seam
 components/           presentational only; no data fetching
 scripts/

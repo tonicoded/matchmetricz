@@ -19,6 +19,11 @@ export interface Team {
   shortName: string;
   abbreviation?: string;
   crest?: string;
+  /** Club colours as `#rrggbb`, where the source publishes them. Used for the
+   *  shirts on the pitch view and nowhere else — the rest of the interface is
+   *  one palette on purpose. */
+  color?: string;
+  altColor?: string;
   /** Provider ids we have seen for this team, keyed by provider name. */
   sourceIds?: Record<string, string>;
 }
@@ -90,6 +95,8 @@ export interface MarketOdds {
   home?: number;
   draw?: number;
   away?: number;
+  /** The book's own notation where it differs — UK books quote 11/20, not 1.55. */
+  display?: { home?: string; draw?: string; away?: string };
   over25?: number;
   under25?: number;
   /** Margin-free implied probabilities derived from the above. */
@@ -168,11 +175,30 @@ export interface LineupPlayer {
   id?: string;
   name: string;
   jersey?: string;
-  /** Position abbreviation as the source gives it: G, D, M, F. */
+  /** Position abbreviation as the source gives it: G, CD-L, RB, AM-R, F.
+   *  The lane suffix is what lets us place a player on the pitch rather than
+   *  in a list, so it is kept verbatim and decoded at render time. */
   position?: string;
   starter: boolean;
   subbedIn?: boolean;
   subbedOut?: boolean;
+  /** Minute the substitution happened, where the source gives it. */
+  subMinute?: number;
+  /** What the player has actually done in this match. Zero until kick-off. */
+  stats?: PlayerMatchStats;
+}
+
+/** Only the figures a reader can check against the match itself. No ratings:
+ *  every public rating is somebody's proprietary model and we do not have one
+ *  for players. */
+export interface PlayerMatchStats {
+  goals: number;
+  assists: number;
+  yellowCards: number;
+  redCards: number;
+  shots: number;
+  shotsOnTarget: number;
+  saves: number;
 }
 
 export interface TeamLineup {
@@ -187,6 +213,15 @@ export interface Lineups {
   away?: TeamLineup;
   /** ESPN publishes these roughly an hour before kick-off. */
   confirmed: boolean;
+}
+
+/** Every bookmaker price we could find on one fixture, newest first.
+ *
+ *  Prices only. We carry no affiliate links and no bet-slip deep links: the
+ *  feed offers them and we drop them on the floor. */
+export interface OddsBoard {
+  books: MarketOdds[];
+  fetchedAt: string;
 }
 
 export interface NewsItem {

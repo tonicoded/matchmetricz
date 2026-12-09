@@ -17,9 +17,16 @@ const SOURCES = [
   {
     name: 'ESPN site API',
     url: 'https://site.api.espn.com',
-    used: 'Fixtures, live scores with the match clock and red cards, starting elevens, league tables, club crests, bookmaker moneylines, head-to-head and recent form. Team sheets appear about an hour before kick-off.',
+    used: 'Fixtures, live scores with the match clock and red cards, starting elevens with each player\u2019s position and club colours, per-player goals and cards, league tables, club crests, head-to-head and recent form. Team sheets appear about an hour before kick-off.',
     terms: 'Public but undocumented. It can change shape without notice, which is why every response is schema-checked and every widget degrades on its own.',
     critical: true,
+  },
+  {
+    name: 'ESPN entity API',
+    url: 'https://sports.core.api.espn.com',
+    used: 'Every bookmaker price on a fixture rather than the single one the site API hands back, with each book\u2019s own notation and its over/under line. Two books is typical; some competitions carry one.',
+    terms: 'Same family as the above and just as undocumented. We take prices only \u2014 the feed also carries affiliate bet-slip links for every price, and those are dropped on the floor.',
+    critical: false,
   },
   {
     name: 'football-data.co.uk',

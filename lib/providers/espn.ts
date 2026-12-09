@@ -5,7 +5,7 @@
  *  Swapping this file out must not require touching a single component. */
 
 import { z } from 'zod';
-import type { FormEntry, LineupPlayer, Lineups, Match, MatchState, MarketOdds, NewsItem, StandingRow, Standings, Team, TeamLineup } from '../types';
+import type { FormEntry, LineupPlayer, Lineups, Match, MatchState, MarketOdds, NewsItem, OddsBoard, PlayerMatchStats, StandingRow, Standings, Team, TeamLineup } from '../types';
 import type { LeagueId } from '../types';
 import { requireLeague, leagueByEspn } from '../config/leagues';
 import { fetchJson, soft } from './http';
@@ -13,6 +13,11 @@ import { teamKey, displayName } from './names';
 
 const SITE = 'https://site.api.espn.com/apis/site/v2/sports/soccer';
 const CORE = 'https://site.api.espn.com/apis/v2/sports/soccer';
+/** A different host to the one above, despite the name. This is the raw
+ *  entity API behind ESPN's site: the summary endpoint collapses a fixture's
+ *  odds down to a single book, and this is the only free place the rest of
+ *  them survive. */
+const ENTITY = 'https://sports.core.api.espn.com/v2/sports/soccer/leagues';
 
 /* ------------------------------------------------------------------ schemas */
 
@@ -23,6 +28,8 @@ const TeamSchema = z
     shortDisplayName: z.string().optional(),
     name: z.string().optional(),
     abbreviation: z.string().optional(),
+    color: z.string().optional(),
+    alternateColor: z.string().optional(),
     logo: z.string().optional(),
     logos: z.array(z.object({ href: z.string() })).optional(),
   })
@@ -137,8 +144,18 @@ function toTeam(raw: z.infer<typeof TeamSchema> | undefined): Team {
     shortName: raw?.shortDisplayName ?? raw?.name ?? name,
     abbreviation: raw?.abbreviation,
     crest: crestOf(raw),
+    color: hexColor(raw?.color),
+    altColor: hexColor(raw?.alternateColor),
     sourceIds: raw?.id ? { espn: raw.id } : undefined,
   };
+}
+
+/** ESPN writes colours bare: "288A00". Anything that is not six hex digits is
+ *  dropped rather than passed through into a style attribute. */
+function hexColor(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  const hex = value.trim().replace(/^#/, '');
+  return /^[0-9a-f]{6}$/i.test(hex) ? `#${hex.toLowerCase()}` : undefined;
 }
 
 function toState(status: z.infer<typeof StatusSchema> | undefined): MatchState {
@@ -173,7 +190,9 @@ export function removeMargin(home?: number, draw?: number, away?: number) {
   };
 }
 
-function parseOdds(block: Record<string, unknown> | undefined): MarketOdds | undefined {
+/** One book's block, in either shape the feed uses: American moneylines, or
+ *  decimal values with the book's own fractional notation beside them. */
+export function parseOdds(block: Record<string, unknown> | undefined): MarketOdds | undefined {
   if (!block) return undefined;
   const home = block.homeTeamOdds as Record<string, unknown> | undefined;
   const away = block.awayTeamOdds as Record<string, unknown> | undefined;
@@ -189,15 +208,40 @@ function parseOdds(block: Record<string, unknown> | undefined): MarketOdds | und
   if (!decimalHome || !decimalAway || !decimalDraw) return undefined;
   const provider = (block.provider as Record<string, unknown> | undefined)?.name;
   const stripped = removeMargin(decimalHome, decimalDraw, decimalAway);
+
+  // UK books publish 11/20; American books publish -175. Keeping the book's
+  // own notation beside the decimal means a reader recognises the price they
+  // would actually be shown.
+  const display = {
+    home: summaryOf(home?.odds),
+    draw: summaryOf(drawRaw),
+    away: summaryOf(away?.odds),
+  };
+
+  // Totals come on whatever line the book is running; only 2.5 is comparable
+  // to what the model publishes, so anything else is dropped rather than
+  // quietly compared against the wrong thing.
+  const line = typeof block.overUnder === 'number' ? block.overUnder : undefined;
+  const over = moneylineToDecimal(block.overOdds as number) ?? parseDecimal(block.overOdds);
+  const under = moneylineToDecimal(block.underOdds as number) ?? parseDecimal(block.underOdds);
+  const totals = line === 2.5 && over && under ? { over25: over, under25: under } : {};
+
   return {
     source: typeof provider === 'string' ? provider : 'ESPN',
     home: decimalHome,
     draw: decimalDraw,
     away: decimalAway,
+    display: display.home || display.draw || display.away ? display : undefined,
+    ...totals,
     implied: stripped?.implied,
     overround: stripped?.overround,
     fetchedAt: new Date().toISOString(),
   };
+}
+
+function summaryOf(value: unknown): string | undefined {
+  const summary = (value as Record<string, unknown> | undefined)?.summary;
+  return typeof summary === 'string' && summary.trim() ? summary.trim() : undefined;
 }
 
 function parseDecimal(value: unknown): number | undefined {
@@ -459,6 +503,9 @@ const RosterSchema = z
               .passthrough()
               .optional(),
             position: z.object({ abbreviation: z.string().optional() }).passthrough().optional(),
+            stats: z
+              .array(z.object({ name: z.string().optional(), value: z.number().optional() }).passthrough())
+              .optional(),
           })
           .passthrough(),
       )
@@ -501,6 +548,31 @@ export interface MatchSummary {
   attendance?: number;
 }
 
+/** The handful of per-player figures ESPN publishes on a match.
+ *
+ *  Returned only when something actually happened: an XI covered in zeroes an
+ *  hour before kick-off is noise, and the pitch view reads better when a badge
+ *  on a shirt means a real event. */
+function parsePlayerStats(
+  raw: { name?: string; value?: number }[] | undefined,
+): PlayerMatchStats | undefined {
+  if (!raw?.length) return undefined;
+  const value = (name: string) => {
+    const found = raw.find((s) => s.name === name)?.value;
+    return typeof found === 'number' && Number.isFinite(found) ? found : 0;
+  };
+  const stats: PlayerMatchStats = {
+    goals: value('totalGoals'),
+    assists: value('goalAssists'),
+    yellowCards: value('yellowCards'),
+    redCards: value('redCards'),
+    shots: value('totalShots'),
+    shotsOnTarget: value('shotsOnTarget'),
+    saves: value('saves'),
+  };
+  return Object.values(stats).some((n) => n > 0) ? stats : undefined;
+}
+
 /** Starting elevens, where the source has published them.
  *
  *  ESPN carries a roster long before kick-off, but every player is flagged
@@ -530,6 +602,7 @@ function parseLineups(blocks: unknown[] | undefined): Lineups | undefined {
         starter: entry.starter === true,
         subbedIn: entry.subbedIn,
         subbedOut: entry.subbedOut,
+        stats: parsePlayerStats(entry.stats),
       });
     }
 
@@ -646,6 +719,68 @@ export async function matchSummary(leagueId: LeagueId, eventId: string): Promise
     venue: gameInfo?.venue?.fullName,
     attendance: typeof gameInfo?.attendance === 'number' ? gameInfo.attendance : undefined,
   };
+}
+
+/* --------------------------------------------------------------- odds board */
+
+const BoardSchema = z
+  .object({ items: z.array(z.record(z.unknown())).optional() })
+  .passthrough();
+
+/** House style for book names the feed writes its own way. */
+const BOOK_NAMES: Record<string, string> = {
+  'bet 365': 'Bet365',
+  'bet365': 'Bet365',
+  'caesars sportsbook': 'Caesars',
+  'espn bet': 'ESPN BET',
+};
+
+/** The feed appends " - Live Odds" to a book's in-play line, which is a
+ *  sentence where a name should be. The distinction matters — an in-play
+ *  price is not comparable to a pre-match one — so it is kept, shorter. */
+function bookName(raw: string): string {
+  const live = / - live odds$/i.test(raw);
+  const base = raw.replace(/ - live odds$/i, '').trim();
+  const name = BOOK_NAMES[base.toLowerCase()] ?? base;
+  return live ? `${name} (live)` : name;
+}
+
+/** Every book the feed carries on one fixture.
+ *
+ *  The summary endpoint hands back one price and calls it the market. This
+ *  endpoint keeps the rest, which is the difference between "the market says
+ *  43%" and a reader seeing two books disagree and deciding for themselves.
+ *  Books vary by competition — the Eredivisie usually has one, the Bundesliga
+ *  two — so the panel is built to look right with a single row.
+ *
+ *  Five minutes of cache: prices move, but not faster than a page is read,
+ *  and nobody here is arbitraging anything. */
+export async function oddsBoard(leagueId: LeagueId, eventId: string): Promise<OddsBoard> {
+  const config = requireLeague(leagueId);
+  const id = encodeURIComponent(eventId);
+  const payload = await fetchJson(
+    `${ENTITY}/${config.espn}/events/${id}/competitions/${id}/odds?lang=en&region=us`,
+    { source: `ESPN ${config.espn} odds`, revalidate: 300 },
+  );
+
+  const parsed = BoardSchema.safeParse(payload);
+  if (!parsed.success) return { books: [], fetchedAt: new Date().toISOString() };
+
+  const seen = new Set<string>();
+  const books: MarketOdds[] = [];
+  for (const item of parsed.data.items ?? []) {
+    const price = parseOdds(item);
+    if (!price) continue;
+    const source = bookName(price.source);
+    if (seen.has(source.toLowerCase())) continue;
+    seen.add(source.toLowerCase());
+    books.push({ ...price, source });
+  }
+
+  // Tightest margin first: the book giving back the most is the one worth
+  // reading, and it puts the sharpest number at the top of the panel.
+  books.sort((a, b) => (a.overround ?? 99) - (b.overround ?? 99));
+  return { books, fetchedAt: new Date().toISOString() };
 }
 
 /* --------------------------------------------------------------------- news */

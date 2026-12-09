@@ -3,15 +3,16 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Card, CardHeader, Crest, Empty, FormChips, LiveDot, PageHeader, SkeletonRows, pct } from '@/components/ui';
 import { KickoffTime } from '@/components/MatchCard';
-import { LivePanel, MarketCompare, ProbabilityRing, RingLegend } from '@/components/Probability';
+import { LivePanel, ProbabilityRing, RingLegend } from '@/components/Probability';
 import { WhyPanel } from '@/components/WhyPanel';
 import { ExpectedGoals, GoalMarkets, Scorelines } from '@/components/Scorelines';
 import { NewsRow } from '@/components/NewsList';
-import { LineupsPanel } from '@/components/Lineups';
+import { PitchLineups } from '@/components/Pitch';
+import { OddsBoardPanel } from '@/components/OddsBoard';
 import { IconClock } from '@/components/icons';
 import { isLeagueId, league as leagueConfig } from '@/lib/config/leagues';
 import { soft } from '@/lib/providers/http';
-import { matchSummary, scoreboard, standings } from '@/lib/providers/espn';
+import { matchSummary, oddsBoard, scoreboard, standings } from '@/lib/providers/espn';
 import { matchNews } from '@/lib/providers/news';
 import { contextFor, predictForMatch } from '@/lib/model/engine';
 import { formOf, headToHead, venueSplit } from '@/lib/model/features';
@@ -174,11 +175,13 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
               title="Team sheets"
               meta={
                 lineups?.confirmed ? (
-                  <span className="chip !text-[10.5px]">Confirmed</span>
+                  <span className="chip !text-[10.5px]">
+                    {match.state === 'pre' ? 'Confirmed' : 'As it stands'}
+                  </span>
                 ) : undefined
               }
             />
-            <LineupsPanel match={match} lineups={lineups} />
+            <PitchLineups match={match} lineups={lineups} />
           </Card>
 
           <div className="grid gap-5 md:grid-cols-2">
@@ -192,14 +195,16 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
             </Card>
           </div>
 
-          {prediction.market?.implied && (
-            <Card>
-              <CardHeader title="Model against the market" />
-              <div className="p-4 sm:p-5">
-                <MarketCompare prediction={prediction} />
-              </div>
-            </Card>
-          )}
+          <Suspense
+            fallback={
+              <Card>
+                <CardHeader title="The bookmakers" />
+                <SkeletonRows rows={3} height="h-12" />
+              </Card>
+            }
+          >
+            <OddsSection leagueId={leagueId} id={id} match={match} prediction={prediction} />
+          </Suspense>
         </div>
 
         <div className="flex min-w-0 flex-col gap-5">
@@ -419,6 +424,49 @@ function Tally({ label, value, tone }: { label: string; value: number; tone: 'ne
       <p className={`font-display text-[21px] font-extrabold italic leading-none tabular ${color}`}>{value}</p>
       <p className="mt-0.5 truncate text-[10.5px] text-faint">{label}</p>
     </div>
+  );
+}
+
+/** Prices arrive from a different host to everything else on this page, so
+ *  they stream in on their own rather than holding the prediction back. */
+async function OddsSection({
+  leagueId,
+  id,
+  match,
+  prediction,
+}: {
+  leagueId: LeagueId;
+  id: string;
+  match: Match;
+  prediction: Prediction;
+}) {
+  const board = await soft(
+    () => oddsBoard(leagueId, id),
+    { books: [], fetchedAt: new Date().toISOString() },
+    `odds board ${id}`,
+  );
+
+  // Fall back to the single price the summary endpoint carries, so the panel
+  // still says something when the multi-book endpoint is empty.
+  const books = board.books.length
+    ? board.books
+    : prediction.market
+      ? [prediction.market]
+      : [];
+  if (!books.length) return null;
+
+  return (
+    <Card>
+      <CardHeader
+        title="The bookmakers"
+        meta={<span className="chip !text-[10.5px]">{books.length === 1 ? '1 book' : `${books.length} books`}</span>}
+      />
+      <OddsBoardPanel
+        board={{ books, fetchedAt: board.fetchedAt }}
+        prediction={prediction}
+        match={match}
+      />
+    </Card>
   );
 }
 

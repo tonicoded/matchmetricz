@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moneylineToDecimal, removeMargin, scoreboardMonth } from '../lib/providers/espn';
+import { moneylineToDecimal, parseOdds, removeMargin, scoreboardMonth } from '../lib/providers/espn';
 
 describe('odds conversion', () => {
   it('converts American moneylines to decimal odds', () => {
@@ -48,4 +48,62 @@ describe.runIf(online)('ESPN month scoreboard', () => {
     },
     60_000,
   );
+});
+
+describe('bookmaker blocks', () => {
+  it('reads an American book: moneylines, and a 2.5 totals line', () => {
+    const price = parseOdds({
+      provider: { name: 'DraftKings' },
+      homeTeamOdds: { moneyLine: -120 },
+      drawOdds: { moneyLine: 285 },
+      awayTeamOdds: { moneyLine: 320 },
+      overUnder: 2.5,
+      overOdds: -140,
+      underOdds: 110,
+    });
+    expect(price?.source).toBe('DraftKings');
+    expect(price?.home).toBeCloseTo(1 + 100 / 120, 6);
+    expect(price?.draw).toBeCloseTo(3.85, 6);
+    expect(price?.over25).toBeCloseTo(1 + 100 / 140, 6);
+    expect(price?.under25).toBeCloseTo(2.1, 6);
+    expect(price?.display).toBeUndefined();
+  });
+
+  it('reads a British book: decimals, with the fraction kept beside them', () => {
+    const price = parseOdds({
+      provider: { name: 'Bet 365' },
+      homeTeamOdds: { odds: { value: 1.8, summary: '4/5' } },
+      drawOdds: { value: 3.75, summary: '11/4' },
+      awayTeamOdds: { odds: { value: 4.333, summary: '10/3' } },
+    });
+    expect(price?.home).toBe(1.8);
+    expect(price?.display).toEqual({ home: '4/5', draw: '11/4', away: '10/3' });
+    const implied = price!.implied!;
+    expect(implied.home + implied.draw + implied.away).toBeCloseTo(1, 9);
+  });
+
+  it('ignores a totals line that is not the one the model publishes', () => {
+    const price = parseOdds({
+      provider: { name: 'Bet 365' },
+      homeTeamOdds: { odds: { value: 1.8 } },
+      drawOdds: { value: 3.75 },
+      awayTeamOdds: { odds: { value: 4.333 } },
+      overUnder: 3.25,
+      overOdds: -115,
+      underOdds: -105,
+    });
+    expect(price?.over25).toBeUndefined();
+    expect(price?.under25).toBeUndefined();
+  });
+
+  it('returns nothing when a leg of the three-way is missing', () => {
+    expect(
+      parseOdds({
+        provider: { name: 'Bet 365' },
+        homeTeamOdds: { odds: { value: 1.8 } },
+        awayTeamOdds: { odds: { value: 4.333 } },
+      }),
+    ).toBeUndefined();
+    expect(parseOdds(undefined)).toBeUndefined();
+  });
 });
