@@ -19,7 +19,7 @@ export default function TrackRecordPage() {
     <div>
       <PageHeader
         title="Track record"
-        subtitle="Published in full, including where the model loses. Nothing on this page is typed in by hand — it is recomputed from scratch every six hours."
+        subtitle="Published in full, including where the model loses. Nothing on this page is typed in by hand — it is recomputed from scratch once a day."
       />
 
       <Method />

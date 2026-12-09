@@ -49,7 +49,7 @@ export async function leagueFit(leagueId: LeagueId): Promise<{ fit: LeagueFit; m
       return { fit: fitLeague(leagueId, matches), matches };
     },
     // A fit on zero matches predicts every game as a league-average draw.
-    // Caching that for six hours would be worse than retrying in two minutes.
+    // Caching that for a day would be worse than retrying in two minutes.
     ({ fit }) => (fit.matches > 0 ? FIT_TTL : RETRY_TTL),
   );
 }

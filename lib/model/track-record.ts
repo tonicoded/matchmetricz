@@ -62,7 +62,7 @@ export async function trackRecord(windowDays = WINDOW_DAYS): Promise<TrackRecord
       };
     },
     // A run where a league's history was unreachable is still worth showing,
-    // but it must not be pinned to the page for six hours: retry it shortly.
+    // but it must not be pinned to the page for a day: retry it shortly.
     (value) => (value.byLeague.length === leagueCount ? 21_600 : 120),
   );
 }
