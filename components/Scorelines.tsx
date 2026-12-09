@@ -46,13 +46,12 @@ export function GoalMarkets({ prediction }: { prediction: Prediction }) {
     <div className="grid gap-3 px-4 py-4 sm:grid-cols-2 sm:px-5">
       {markets.map((market) => (
         <div key={market.label} className="rounded-[13px] border border-line bg-white/[0.018] p-3.5">
-          <div className="flex items-baseline justify-between gap-2">
-            <p className="text-[12px] font-medium text-silver">{market.label}</p>
-            <p className="font-display text-[22px] font-extrabold italic leading-none tabular brand-text">
-              {pct(market.value)}
-            </p>
-          </div>
-          <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/[0.05]">
+          {/* Label above the figure, not beside it: side by side, "Over 2.5
+              goals" wrapped to three lines against the number in a column
+              this narrow. */}
+          <p className="eyebrow !text-[10px] leading-tight">{market.label}</p>
+          <p className="stat mt-1.5 text-[26px] text-neon">{pct(market.value)}</p>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.05]">
             <span
               className="block h-full animate-bar-in origin-left rounded-full"
               style={{ width: `${market.value * 100}%`, background: 'var(--brand-gradient)' }}

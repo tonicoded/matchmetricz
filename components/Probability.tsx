@@ -141,3 +141,139 @@ export function MarketCompare({ prediction }: { prediction: Prediction }) {
     </div>
   );
 }
+
+/** Ring colours by rank: leader, runner-up, outsider. */
+const RING_STROKES = ['var(--neon)', 'rgba(255,255,255,0.30)', 'rgba(255,255,255,0.11)'];
+
+/** The probability donut.
+ *
+ *  Three arcs on one ring, drawn with `stroke-dasharray` so the segment
+ *  lengths are the probabilities themselves — no layout maths, and it scales
+ *  to any size. A 2° gap sits between arcs: without it the neon bleeds into
+ *  the grey and the ring reads as one blurred band. The leader is named in
+ *  the hole, because a ring with no number in it is decoration.
+ */
+export function ProbabilityRing({
+  probabilities,
+  homeName,
+  awayName,
+  size = 168,
+  thickness = 15,
+}: {
+  probabilities: { home: number; draw: number; away: number };
+  homeName: string;
+  awayName: string;
+  size?: number;
+  thickness?: number;
+}) {
+  const radius = (size - thickness) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const gap = circumference * (2 / 360);
+
+  // Colour by rank, not by side. Painting the home team neon regardless meant
+  // a ring whose hole read "Athletic win" while Athletic's arc was the
+  // faintest thing on it — the two halves of the same chart disagreeing.
+  const order = [
+    { key: 'home', label: homeName, value: probabilities.home },
+    { key: 'draw', label: 'Draw', value: probabilities.draw },
+    { key: 'away', label: awayName, value: probabilities.away },
+  ];
+  const ranked = [...order].sort((a, b) => b.value - a.value);
+  const strokeFor = (key: string) => {
+    const rank = ranked.findIndex((entry) => entry.key === key);
+    return RING_STROKES[rank] ?? RING_STROKES[2];
+  };
+  const arcs = order.map((entry) => ({ ...entry, stroke: strokeFor(entry.key) }));
+  const leader = ranked[0];
+
+  let offset = 0;
+  const segments = arcs.map((arc) => {
+    const length = Math.max(0, arc.value) * circumference;
+    const segment = { ...arc, length: Math.max(0, length - gap), dashOffset: -offset };
+    offset += length;
+    return segment;
+  });
+
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        role="img"
+        aria-label={`${homeName} ${pct(probabilities.home)}, draw ${pct(probabilities.draw)}, ${awayName} ${pct(probabilities.away)}`}
+        /* Start at twelve o'clock and run clockwise, the way a clock face and
+           every other progress ring people have seen does. */
+        style={{ transform: 'rotate(-90deg)' }}
+      >
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="rgba(255,255,255,0.04)"
+          strokeWidth={thickness}
+        />
+        {segments.map((segment) => (
+          <circle
+            key={segment.key}
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke={segment.stroke}
+            strokeWidth={thickness}
+            strokeLinecap="butt"
+            strokeDasharray={`${segment.length} ${circumference - segment.length}`}
+            strokeDashoffset={segment.dashOffset}
+          />
+        ))}
+      </svg>
+
+      <div className="absolute inset-0 flex flex-col items-center justify-center px-5 text-center">
+        <p className="stat text-[30px] text-chalk">{pct(leader.value)}</p>
+        <p className="mt-1.5 line-clamp-2 text-[11px] font-medium leading-tight text-muted">
+          {leader.key === 'draw' ? 'Draw' : `${leader.label} win`}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** Ring legend: the three outcomes with their swatches, stacked. */
+export function RingLegend({
+  probabilities,
+  homeName,
+  awayName,
+}: {
+  probabilities: { home: number; draw: number; away: number };
+  homeName: string;
+  awayName: string;
+}) {
+  const entries = [
+    { key: 'home', label: homeName, value: probabilities.home },
+    { key: 'draw', label: 'Draw', value: probabilities.draw },
+    { key: 'away', label: awayName, value: probabilities.away },
+  ];
+  const ranked = [...entries].sort((a, b) => b.value - a.value);
+  // Same rank-to-colour mapping as the ring, or the legend lies about it.
+  const rows = entries.map((entry) => ({
+    ...entry,
+    swatch: RING_STROKES[ranked.findIndex((e) => e.key === entry.key)] ?? RING_STROKES[2],
+  }));
+  return (
+    <dl className="flex min-w-0 flex-1 flex-col gap-2.5">
+      {rows.map((row) => (
+        <div key={row.key} className="flex items-center gap-2.5">
+          <span
+            aria-hidden
+            className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
+            style={{ background: row.swatch }}
+          />
+          <dt className="min-w-0 flex-1 truncate text-[13px] font-medium text-silver">{row.key === 'draw' ? 'Draw' : row.label}</dt>
+          <dd className="shrink-0 text-[14px] font-semibold tabular text-chalk">{pct(row.value, 1)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

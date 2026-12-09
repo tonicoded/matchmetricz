@@ -36,7 +36,7 @@ const config: Config = {
       },
       fontFamily: {
         sans: ['var(--font-ui)', 'Inter', 'system-ui', 'sans-serif'],
-        display: ['var(--font-display)', 'Barlow Condensed', 'Inter', 'sans-serif'],
+        display: ['var(--font-display)', 'Archivo', 'Inter', 'sans-serif'],
         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       borderRadius: { xl: '16px', '2xl': '20px' },

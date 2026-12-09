@@ -1,29 +1,47 @@
-/** Small presentational pieces shared across pages. Everything here is a
- *  server component unless it needs state — keeping data out of the client. */
+/** Shared presentational pieces. Server components unless state forces
+ *  otherwise, so data never crosses into the client bundle. */
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { IconArrow } from './icons';
 
 export function Card({
-  children, className = '', as: Tag = 'section',
-}: { children: ReactNode; className?: string; as?: 'section' | 'div' | 'article' }) {
+  children,
+  className = '',
+  as: Tag = 'section',
+}: {
+  children: ReactNode;
+  className?: string;
+  as?: 'section' | 'div' | 'article';
+}) {
   return <Tag className={`card ${className}`}>{children}</Tag>;
 }
 
+/** Section header: a quiet eyebrow label and an optional link out.
+ *
+ *  Deliberately no icon. A coloured glyph beside every heading was what made
+ *  the first pass look like a template — the type carries the hierarchy. */
 export function CardHeader({
-  title, icon, action, actionHref,
-}: { title: string; icon?: ReactNode; action?: string; actionHref?: string }) {
+  title,
+  action,
+  actionHref,
+  meta,
+}: {
+  title: string;
+  action?: string;
+  actionHref?: string;
+  meta?: ReactNode;
+}) {
   return (
-    <div className="flex items-center justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
-      <h2 className="card-title">
-        {icon && <span className="text-neon">{icon}</span>}
-        {title}
-      </h2>
+    <div className="flex items-center justify-between gap-3 px-5 pb-1 pt-5">
+      <div className="flex min-w-0 items-baseline gap-3">
+        <h2 className="eyebrow truncate !text-silver">{title}</h2>
+        {meta}
+      </div>
       {action && actionHref && (
         <Link
           href={actionHref}
-          className="focus-ring group inline-flex items-center gap-1.5 rounded-md text-[12px] font-medium text-muted transition-colors hover:text-neon"
+          className="focus-ring group -mr-1 inline-flex shrink-0 items-center gap-1 rounded-md px-1 text-[12px] font-medium text-muted transition-colors hover:text-neon"
         >
           {action}
           <IconArrow className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -34,24 +52,30 @@ export function CardHeader({
 }
 
 export function PageHeader({
-  title, subtitle, children,
-}: { title: string; subtitle?: string; children?: ReactNode }) {
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  children?: ReactNode;
+}) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="font-display text-[30px] font-extrabold italic leading-none tracking-tight text-chalk sm:text-[36px]">
-          {title}
-        </h1>
-        {subtitle && <p className="mt-2 max-w-2xl text-[13.5px] leading-relaxed text-muted">{subtitle}</p>}
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
+        <h1 className="display text-[34px] text-chalk sm:text-[42px]">{title}</h1>
+        {subtitle && (
+          <p className="mt-2.5 max-w-2xl text-[13.5px] leading-relaxed text-muted">{subtitle}</p>
+        )}
       </div>
       {children}
-    </div>
+    </header>
   );
 }
 
 export function Empty({ title, detail }: { title: string; detail?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-1.5 px-6 py-12 text-center">
+    <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
       <p className="text-[13.5px] font-medium text-silver">{title}</p>
       {detail && <p className="max-w-sm text-[12.5px] leading-relaxed text-muted">{detail}</p>}
     </div>
@@ -60,10 +84,11 @@ export function Empty({ title, detail }: { title: string; detail?: string }) {
 
 export function ErrorNote({ what }: { what: string }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-1.5 px-6 py-10 text-center">
+    <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
       <p className="text-[13.5px] font-medium text-silver">{what} is unavailable right now</p>
       <p className="max-w-sm text-[12.5px] leading-relaxed text-muted">
-        The source did not answer. Everything else on this page still works, and this panel refreshes on its own.
+        The source did not answer. Everything else on this page still works, and this panel
+        refreshes on its own.
       </p>
     </div>
   );
@@ -75,7 +100,7 @@ export function Skeleton({ className = '' }: { className?: string }) {
 
 export function SkeletonRows({ rows = 4, height = 'h-14' }: { rows?: number; height?: string }) {
   return (
-    <div className="flex flex-col gap-2 p-4 sm:p-5">
+    <div className="flex flex-col gap-2 p-5">
       {Array.from({ length: rows }, (_, i) => (
         <Skeleton key={i} className={height} />
       ))}
@@ -83,14 +108,18 @@ export function SkeletonRows({ rows = 4, height = 'h-14' }: { rows?: number; hei
   );
 }
 
+/** Live indicator. The ring pulses, the dot does not — a pulsing dot on a dark
+ *  ground reads as a rendering fault. */
 export function LiveDot({ label }: { label?: string }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className="relative flex h-1.5 w-1.5">
-        <span className="absolute inline-flex h-full w-full animate-pulse-live rounded-full bg-neon" />
-        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-neon" />
+      <span className="relative flex h-2 w-2 items-center justify-center">
+        <span className="absolute h-2 w-2 animate-ping rounded-full bg-neon/60" />
+        <span className="relative h-[5px] w-[5px] rounded-full bg-neon" />
       </span>
-      {label && <span className="text-[11px] font-semibold uppercase tracking-wide text-neon">{label}</span>}
+      {label && (
+        <span className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-neon">{label}</span>
+      )}
     </span>
   );
 }
@@ -98,13 +127,17 @@ export function LiveDot({ label }: { label?: string }) {
 /** W/D/L chips, most recent first. */
 export function FormChips({ results, max = 5 }: { results: ('W' | 'D' | 'L')[]; max?: number }) {
   if (!results.length) return <span className="text-[11.5px] text-faint">No recent matches</span>;
-  const tone = { W: 'bg-neon/15 text-neon', D: 'bg-white/[0.07] text-muted', L: 'bg-loss/15 text-loss' };
+  const tone = {
+    W: 'bg-neon text-[#04120a]',
+    D: 'bg-white/[0.09] text-silver',
+    L: 'bg-white/[0.045] text-faint',
+  };
   return (
-    <span className="flex gap-1" aria-label={`Form: ${results.slice(0, max).join(', ')}`}>
+    <span className="flex gap-[3px]" aria-label={`Form: ${results.slice(0, max).join(', ')}`}>
       {results.slice(0, max).map((result, index) => (
         <span
           key={index}
-          className={`flex h-[21px] w-[21px] items-center justify-center rounded-[6px] text-[10.5px] font-bold ${tone[result]}`}
+          className={`flex h-[18px] w-[18px] items-center justify-center rounded-[5px] text-[10px] font-bold ${tone[result]}`}
         >
           {result}
         </span>
@@ -117,19 +150,20 @@ export function pct(value: number, digits = 0): string {
   return `${(value * 100).toFixed(digits)}%`;
 }
 
+/** Club crest. Always from the provider's CDN — nothing is bundled, and there
+ *  are no player photographs anywhere in the app. */
 export function Crest({ src, alt, size = 28 }: { src?: string; alt: string; size?: number }) {
   if (!src) {
     return (
       <span
         aria-hidden
-        className="flex shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-[10px] font-bold text-faint"
-        style={{ width: size, height: size }}
+        className="flex shrink-0 items-center justify-center rounded-full bg-white/[0.06] font-semibold text-faint"
+        style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}
       >
         {alt.slice(0, 2).toUpperCase()}
       </span>
     );
   }
-  // Club crests come straight from the provider's CDN; we never bundle them.
   // eslint-disable-next-line @next/next/no-img-element
   return (
     <img
@@ -141,5 +175,29 @@ export function Crest({ src, alt, size = 28 }: { src?: string; alt: string; size
       className="shrink-0 object-contain"
       style={{ width: size, height: size }}
     />
+  );
+}
+
+/** A labelled figure. The number leads, in the display face. */
+export function Stat({
+  label,
+  value,
+  note,
+  size = 'md',
+  accent = false,
+}: {
+  label: string;
+  value: string;
+  note?: string;
+  size?: 'sm' | 'md' | 'lg';
+  accent?: boolean;
+}) {
+  const scale = { sm: 'text-[20px]', md: 'text-[28px]', lg: 'text-[38px]' }[size];
+  return (
+    <div className="min-w-0">
+      <p className={`stat ${scale} ${accent ? 'text-neon' : 'text-chalk'}`}>{value}</p>
+      <p className="mt-1.5 text-[12px] font-medium leading-tight text-silver">{label}</p>
+      {note && <p className="mt-0.5 text-[11px] leading-tight text-faint">{note}</p>}
+    </div>
   );
 }

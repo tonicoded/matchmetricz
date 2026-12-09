@@ -103,7 +103,7 @@ async function Feed({ league }: { league: LeagueId | null }) {
 
       <Card>
         <div className="flex items-baseline justify-between gap-3 px-4 pt-4 sm:px-5">
-          <h2 className="card-title">
+          <h2 className="eyebrow !text-silver">
             {league ? `More ${leagueConfig(league)?.shortName}` : 'More headlines'}
           </h2>
           <span className="text-[11px] text-faint">{sources.length} sources</span>

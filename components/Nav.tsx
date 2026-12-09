@@ -2,55 +2,81 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Wordmark } from './Logo';
 import {
-  IconDashboard, IconMatches, IconPredictions, IconTable, IconTarget,
-  IconNews, IconCoach, IconCrown, IconInfo, IconMenu, IconClose,
+  IconClose,
+  IconCoach,
+  IconCrown,
+  IconDashboard,
+  IconInfo,
+  IconMatches,
+  IconMenu,
+  IconNews,
+  IconPredictions,
+  IconTable,
+  IconTarget,
 } from './icons';
 
 const PRIMARY = [
-  { href: '/', label: 'Dashboard', Icon: IconDashboard },
-  { href: '/matches', label: 'Matches', Icon: IconMatches },
-  { href: '/predictions', label: 'Predictions', Icon: IconPredictions },
-  { href: '/leagues', label: 'Leagues', Icon: IconTable },
-  { href: '/track-record', label: 'Track record', Icon: IconTarget },
-  { href: '/news', label: 'Football news', Icon: IconNews },
+  { href: '/', label: 'Dashboard', short: 'Home', Icon: IconDashboard },
+  { href: '/matches', label: 'Matches', short: 'Matches', Icon: IconMatches },
+  { href: '/predictions', label: 'Predictions', short: 'Predict', Icon: IconPredictions },
+  { href: '/leagues', label: 'Leagues', short: 'Leagues', Icon: IconTable },
+  { href: '/track-record', label: 'Track record', short: 'Record', Icon: IconTarget },
+  { href: '/news', label: 'Football news', short: 'News', Icon: IconNews },
 ];
 
 const SECONDARY = [
-  { href: '/coach', label: 'AI Coach', Icon: IconCoach, soon: true },
-  { href: '/about-data', label: 'About the data', Icon: IconInfo },
+  { href: '/coach', label: 'AI Coach', short: 'Coach', Icon: IconCoach, soon: true },
+  { href: '/about-data', label: 'About the data', short: 'Data', Icon: IconInfo },
 ];
 
-/** Mobile gets the five most used destinations as a tab bar. */
+/** The five destinations that earn a spot on a phone. */
 const TABS = [PRIMARY[0], PRIMARY[1], PRIMARY[2], PRIMARY[4], PRIMARY[5]];
 
 function isActive(pathname: string, href: string) {
-  return href === '/' ? pathname === '/' : pathname.startsWith(href);
+  if (href === '/') return pathname === '/';
+  if (href === '/matches') return pathname.startsWith('/matches') || pathname.startsWith('/match/');
+  return pathname.startsWith(href);
 }
 
 function NavLink({
-  href, label, Icon, active, soon, onNavigate,
+  href,
+  label,
+  Icon,
+  active,
+  soon,
+  onNavigate,
 }: {
-  href: string; label: string; Icon: typeof IconDashboard; active: boolean; soon?: boolean; onNavigate?: () => void;
+  href: string;
+  label: string;
+  Icon: typeof IconDashboard;
+  active: boolean;
+  soon?: boolean;
+  onNavigate?: () => void;
 }) {
   return (
     <Link
       href={href}
       onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
-      className={`focus-ring group relative flex items-center gap-3 rounded-[11px] px-3 py-2.5 text-[13.5px] font-medium transition-colors ${
-        active ? 'text-[#021004]' : 'text-muted hover:bg-white/[0.045] hover:text-chalk'
+      className={`focus-ring relative flex items-center gap-3 rounded-[11px] px-3 py-2 text-[13.5px] font-medium transition-colors ${
+        active ? 'bg-white/[0.07] text-chalk' : 'text-muted hover:text-chalk'
       }`}
-      style={active ? { background: 'var(--brand-gradient)' } : undefined}
     >
-      <Icon className="h-[19px] w-[19px] shrink-0" />
+      {/* A short neon bar marks the current page. Flooding the whole row in
+          brand green made six items fight for attention. */}
+      <span
+        aria-hidden
+        className={`absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-neon transition-opacity ${
+          active ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
+      <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? 'text-neon' : ''}`} />
       <span className="truncate">{label}</span>
       {soon && (
-        <span className={`ml-auto rounded-full px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide ${
-          active ? 'bg-black/15 text-[#021004]' : 'bg-white/[0.06] text-faint'
-        }`}>
+        <span className="ml-auto rounded-full bg-white/[0.06] px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide text-faint">
           Soon
         </span>
       )}
@@ -61,20 +87,22 @@ function NavLink({
 export function Sidebar() {
   const pathname = usePathname();
   return (
-    <aside className="sticky top-0 hidden h-svh w-[232px] shrink-0 flex-col border-r border-line px-4 py-5 lg:flex">
-      <div className="px-1 pb-6">
-        <Wordmark size="md" />
+    <aside className="sticky top-0 hidden h-svh w-[252px] shrink-0 flex-col border-r border-line px-4 py-5 lg:flex">
+      {/* The logo mark is 2.6:1, so the full wordmark at `md` overruns a rail
+          this narrow and the final letters get clipped. */}
+      <div className="pb-7 pl-1">
+        <Wordmark size="sm" />
       </div>
 
-      <nav className="flex flex-col gap-1" aria-label="Main">
+      <nav className="flex flex-col gap-0.5" aria-label="Main">
         {PRIMARY.map((item) => (
           <NavLink key={item.href} {...item} active={isActive(pathname, item.href)} />
         ))}
       </nav>
 
-      <div className="gradient-rule my-5" />
+      <hr className="rule my-4" />
 
-      <nav className="flex flex-col gap-1" aria-label="More">
+      <nav className="flex flex-col gap-0.5" aria-label="More">
         {SECONDARY.map((item) => (
           <NavLink key={item.href} {...item} active={isActive(pathname, item.href)} />
         ))}
@@ -91,37 +119,43 @@ function PremiumCard() {
   return (
     <Link
       href="/premium"
-      className="focus-ring block rounded-xl border border-line bg-forest/60 p-4 transition-colors hover:border-line-strong"
+      className="focus-ring block rounded-[16px] border border-line bg-[#0A0D0B] p-4 transition-colors hover:border-line-strong"
     >
-      <IconCrown className="h-5 w-5 text-neon" />
-      <p className="mt-2.5 text-[13.5px] font-semibold text-chalk">Premium</p>
-      <p className="mt-1 text-[12px] leading-snug text-muted">
+      <div className="flex items-center gap-2">
+        <IconCrown className="h-[17px] w-[17px] text-neon" />
+        <p className="text-[13px] font-semibold text-chalk">Premium</p>
+      </div>
+      <p className="mt-2 text-[11.5px] leading-snug text-muted">
         AI Coach, value alerts and the match scanner.
       </p>
-      <span
-        className="mt-3 inline-flex w-full items-center justify-center rounded-[9px] px-3 py-2 text-[12.5px] font-semibold"
-        style={{ background: 'var(--brand-gradient)', color: '#021004' }}
-      >
-        See plans
-      </span>
+      <span className="btn btn-primary mt-3.5 w-full !py-2 !text-[12.5px]">See plans</span>
     </Link>
   );
 }
 
-/** Mobile header: wordmark plus a sheet holding the full navigation. */
 export function MobileHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
+  // A sheet that stays open behind a new page is a bug people remember.
+  useEffect(() => setOpen(false), [pathname]);
+
+  useEffect(() => {
+    document.body.style.overflow = open ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [open]);
+
   return (
     <>
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-ink/85 px-4 py-3 backdrop-blur-xl lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-ink/90 px-4 py-3 backdrop-blur-xl lg:hidden">
         <Wordmark size="sm" />
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Open navigation"
-          className="focus-ring rounded-[10px] border border-line p-2 text-silver"
+          className="focus-ring -mr-1 rounded-[10px] p-2 text-silver"
         >
           <IconMenu className="h-5 w-5" />
         </button>
@@ -132,22 +166,22 @@ export function MobileHeader() {
           <button
             type="button"
             aria-label="Close navigation"
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/75 backdrop-blur-sm"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute inset-y-0 right-0 flex w-[270px] flex-col border-l border-line bg-ink px-4 py-5">
-            <div className="flex items-center justify-between pb-5">
+          <div className="absolute inset-y-0 right-0 flex w-[272px] flex-col border-l border-line bg-[#060807] px-4 py-5">
+            <div className="flex items-center justify-between px-1 pb-6">
               <Wordmark size="sm" href={null} />
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close navigation"
-                className="focus-ring rounded-[10px] border border-line p-2 text-silver"
+                className="focus-ring -mr-1 rounded-[10px] p-2 text-silver"
               >
-                <IconClose className="h-4 w-4" />
+                <IconClose className="h-[18px] w-[18px]" />
               </button>
             </div>
-            <nav className="flex flex-col gap-1" aria-label="Main">
+            <nav className="flex flex-col gap-0.5" aria-label="Main">
               {[...PRIMARY, ...SECONDARY].map((item) => (
                 <NavLink
                   key={item.href}
@@ -167,27 +201,33 @@ export function MobileHeader() {
   );
 }
 
+/** Floating tab bar. Detached from the screen edge so content scrolls under
+ *  it rather than butting against it. */
 export function TabBar() {
   const pathname = usePathname();
   return (
-    <nav
-      aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-ink/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
-    >
-      {TABS.map(({ href, label, Icon }) => {
-        const active = isActive(pathname, href);
-        return (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active ? 'page' : undefined}
-            className="focus-ring flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium"
-          >
-            <Icon className={`h-[19px] w-[19px] ${active ? 'text-neon' : 'text-muted'}`} />
-            <span className={active ? 'text-chalk' : 'text-muted'}>{label.split(' ')[0]}</span>
-          </Link>
-        );
-      })}
-    </nav>
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-4 pb-[max(12px,env(safe-area-inset-bottom))] lg:hidden">
+      <nav
+        aria-label="Main"
+        className="pointer-events-auto flex w-full max-w-md items-center justify-between gap-1 rounded-[20px] border border-line-strong bg-[#0B0E0C]/95 p-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.6)] backdrop-blur-xl"
+      >
+        {TABS.map(({ href, short, Icon }) => {
+          const active = isActive(pathname, href);
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? 'page' : undefined}
+              className={`focus-ring flex flex-1 flex-col items-center gap-1 rounded-[14px] py-2 transition-colors ${
+                active ? 'bg-neon text-[#04120a]' : 'text-muted'
+              }`}
+            >
+              <Icon className="h-[18px] w-[18px]" />
+              <span className="text-[9.5px] font-semibold tracking-tight">{short}</span>
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Barlow_Condensed } from 'next/font/google';
+import { Archivo, Inter } from 'next/font/google';
 import './globals.css';
 
 const ui = Inter({
@@ -8,11 +8,15 @@ const ui = Inter({
   display: 'swap',
 });
 
-/** The wordmark's slanted, condensed feel, matching the logo. */
-const display = Barlow_Condensed({
+/** Display face.
+ *
+ *  Archivo at 800/900 italic: a wide, squared grotesque with the same forward
+ *  lean as the logo's M. Condensed faces looked like a sports-ticker cliché
+ *  next to the wordmark; this one carries the headline without shouting. */
+const display = Archivo({
   subsets: ['latin'],
-  weight: ['600', '700', '800'],
-  style: ['italic', 'normal'],
+  weight: ['600', '700', '800', '900'],
+  style: ['normal', 'italic'],
   variable: '--font-display',
   display: 'swap',
 });

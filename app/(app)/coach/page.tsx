@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Card, CardHeader, PageHeader } from '@/components/ui';
-import { IconCoach, IconInfo } from '@/components/icons';
+import { IconCoach } from '@/components/icons';
 import { coach } from '@/lib/ai/coach';
 
 export const revalidate = 3600;
@@ -47,7 +47,7 @@ export default function CoachPage() {
       </Card>
 
       <Card className="mt-5">
-        <CardHeader title="What you get today" icon={<IconInfo className="h-4 w-4" />} />
+        <CardHeader title="What you get today" />
         <div className="px-4 py-4 text-[12.5px] leading-relaxed text-muted sm:px-5">
           <p>
             Every match page already answers the question the coach would: a &ldquo;Why this

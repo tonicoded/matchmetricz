@@ -2,7 +2,6 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { Card, CardHeader, Empty, PageHeader, SkeletonRows } from '@/components/ui';
 import { StandingsTable } from '@/components/StandingsTable';
-import { IconTable } from '@/components/icons';
 import { LEAGUES, isLeagueId, league as leagueConfig } from '@/lib/config/leagues';
 import { soft } from '@/lib/providers/http';
 import { standings } from '@/lib/providers/espn';
@@ -57,7 +56,7 @@ async function LeagueTable({ leagueId, name, country }: { leagueId: LeagueId; na
   if (!table) {
     return (
       <Card>
-        <CardHeader title={name} icon={<IconTable className="h-4 w-4" />} />
+        <CardHeader title={name} />
         <Empty
           title="No table for this competition right now"
           detail="A knockout round or a between-seasons gap can leave the source without a table. Fixtures and predictions still work."

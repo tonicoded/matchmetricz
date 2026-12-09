@@ -3,11 +3,11 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Card, CardHeader, Crest, Empty, FormChips, LiveDot, PageHeader, SkeletonRows, pct } from '@/components/ui';
 import { KickoffTime } from '@/components/MatchCard';
-import { MarketCompare, OutcomeTriple, ProbabilityBar } from '@/components/Probability';
+import { MarketCompare, ProbabilityRing, RingLegend } from '@/components/Probability';
 import { WhyPanel } from '@/components/WhyPanel';
 import { ExpectedGoals, GoalMarkets, Scorelines } from '@/components/Scorelines';
 import { NewsRow } from '@/components/NewsList';
-import { IconClock, IconInfo, IconNews, IconPredictions, IconScales, IconTable, IconTarget } from '@/components/icons';
+import { IconClock } from '@/components/icons';
 import { isLeagueId, league as leagueConfig } from '@/lib/config/leagues';
 import { soft } from '@/lib/providers/http';
 import { matchSummary, scoreboard, standings } from '@/lib/providers/espn';
@@ -123,33 +123,41 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
           <Card>
-            <CardHeader title="The prediction" icon={<IconPredictions className="h-4 w-4" />} />
-            <div className="px-4 pb-4 pt-3.5 sm:px-5">
-              <OutcomeTriple prediction={prediction} homeName={match.home.shortName} awayName={match.away.shortName} />
-              <div className="mt-4">
-                <ProbabilityBar
+            <CardHeader title="The prediction" />
+            <div className="px-5 pb-5 pt-4">
+              {/* Ring and legend side by side: the ring carries the shape, the
+                  legend carries the numbers. Stacked on a phone, where a ring
+                  plus three rows will not fit across. */}
+              <div className="flex flex-col items-center gap-6 sm:flex-row sm:gap-7">
+                <ProbabilityRing
                   probabilities={prediction.probabilities}
-                  homeLabel={match.home.shortName}
-                  awayLabel={match.away.shortName}
-                  size="lg"
+                  homeName={match.home.shortName}
+                  awayName={match.away.shortName}
+                />
+                <RingLegend
+                  probabilities={prediction.probabilities}
+                  homeName={match.home.shortName}
+                  awayName={match.away.shortName}
                 />
               </div>
-              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-3.5">
-                <Stat label="Predicted score" value={`${prediction.predictedScore.home}–${prediction.predictedScore.away}`} />
-                <Stat label="Expected goals" value={`${prediction.expectedGoals.home.toFixed(2)} – ${prediction.expectedGoals.away.toFixed(2)}`} />
-                <Stat label="Confidence" value={pct(prediction.confidence)} />
-                {prediction.frozen && (
-                  <span className="chip ml-auto">
-                    <IconClock className="h-3.5 w-3.5" />
-                    Frozen at kickoff
-                  </span>
-                )}
+
+              <div className="mt-5 grid grid-cols-3 gap-3 border-t border-line pt-4">
+                <Figure label="Predicted score" value={`${prediction.predictedScore.home}–${prediction.predictedScore.away}`} />
+                <Figure label="Expected goals" value={`${prediction.expectedGoals.home.toFixed(2)} – ${prediction.expectedGoals.away.toFixed(2)}`} />
+                <Figure label="Confidence" value={pct(prediction.confidence)} />
               </div>
+
+              {prediction.frozen && (
+                <span className="chip mt-3.5">
+                  <IconClock className="h-3.5 w-3.5" />
+                  Frozen at kickoff
+                </span>
+              )}
             </div>
           </Card>
 
           <Card>
-            <CardHeader title="Why this prediction" icon={<IconInfo className="h-4 w-4" />} />
+            <CardHeader title="Why this prediction" />
             <WhyPanel factors={prediction.factors} homeName={match.home.shortName} awayName={match.away.shortName} />
           </Card>
 
@@ -166,7 +174,7 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
 
           {prediction.market?.implied && (
             <Card>
-              <CardHeader title="Model against the market" icon={<IconScales className="h-4 w-4" />} />
+              <CardHeader title="Model against the market" />
               <div className="p-4 sm:p-5">
                 <MarketCompare prediction={prediction} />
               </div>
@@ -176,12 +184,12 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
 
         <div className="flex min-w-0 flex-col gap-5">
           <Card>
-            <CardHeader title="Form" icon={<IconTarget className="h-4 w-4" />} />
+            <CardHeader title="Form" />
             <div className="flex flex-col gap-3 px-4 py-4 sm:px-5">
               <FormLine team={match.home} results={form.home.results} ppg={form.home.pointsPerGame} />
               <FormLine team={match.away} results={form.away.results} ppg={form.away.pointsPerGame} />
             </div>
-            <div className="hairline" />
+            <hr className="rule" />
             <div className="px-4 py-3.5 sm:px-5">
               <p className="mb-2.5 text-[11px] uppercase tracking-wide text-faint">Home / away split</p>
               <SplitLine label={`${match.home.shortName} at home`} split={splits.home} />
@@ -195,7 +203,7 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
           </Card>
 
           <Card>
-            <CardHeader title="Head to head" icon={<IconTable className="h-4 w-4" />} />
+            <CardHeader title="Head to head" />
             <H2H
               own={h2h}
               espn={espnH2h}
@@ -226,11 +234,13 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+/** Small label-over-value pair. Distinct from the shared `Stat`, which leads
+ *  with a large display figure. */
+function Figure({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <p className="text-[10.5px] uppercase tracking-wide text-faint">{label}</p>
-      <p className="text-[14px] font-semibold tabular text-chalk">{value}</p>
+    <div className="min-w-0">
+      <p className="eyebrow truncate !text-[10px]">{label}</p>
+      <p className="mt-1 truncate text-[14.5px] font-semibold tabular text-chalk">{value}</p>
     </div>
   );
 }
@@ -397,7 +407,7 @@ async function RelatedNews({ home, away }: { home: string; away: string }) {
   if (!items.length) return null;
   return (
     <Card>
-      <CardHeader title="Around this match" icon={<IconNews className="h-4 w-4" />} />
+      <CardHeader title="Around this match" />
       <div className="flex flex-col gap-1 p-3 sm:p-4">
         {items.map((item) => (
           <NewsRow key={item.id} item={item} />
@@ -415,7 +425,7 @@ async function TablePositions({ leagueId, homeId, awayId }: { leagueId: LeagueId
 
   return (
     <Card>
-      <CardHeader title="In the table" icon={<IconTable className="h-4 w-4" />} action="Full table" actionHref={`/leagues?league=${leagueId}`} />
+      <CardHeader title="In the table" action="Full table" actionHref={`/leagues?league=${leagueId}`} />
       <div className="flex flex-col gap-2 px-4 py-4 sm:px-5">
         {relevant.map((row) => (
           <div key={row.team.id} className="flex items-center gap-3 text-[12.5px]">

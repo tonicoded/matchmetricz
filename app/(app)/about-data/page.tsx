@@ -1,5 +1,4 @@
 import { Card, CardHeader, PageHeader } from '@/components/ui';
-import { IconInfo, IconScales } from '@/components/icons';
 import { LEAGUES } from '@/lib/config/leagues';
 import { NEWS_SOURCES } from '@/lib/providers/news';
 import { BLEND, MODEL_VERSION } from '@/lib/model/blend';
@@ -61,7 +60,7 @@ export default function AboutDataPage() {
 
       <div className="flex flex-col gap-5">
         <Card>
-          <CardHeader title="Sources" icon={<IconInfo className="h-4 w-4" />} />
+          <CardHeader title="Sources" />
           <ul className="divide-y divide-line">
             {SOURCES.map((source) => (
               <li key={source.name} className="px-4 py-4 sm:px-5">
@@ -93,7 +92,7 @@ export default function AboutDataPage() {
         </Card>
 
         <Card>
-          <CardHeader title="How the model works" icon={<IconScales className="h-4 w-4" />} />
+          <CardHeader title="How the model works" />
           <div className="flex flex-col gap-4 px-4 py-4 text-[12.5px] leading-relaxed text-muted sm:px-5">
             <Step
               n={1}

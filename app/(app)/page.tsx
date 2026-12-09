@@ -1,11 +1,11 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { Hero } from '@/components/Hero';
-import { Card, CardHeader, Empty, ErrorNote, SkeletonRows, pct } from '@/components/ui';
+import { Card, CardHeader, Empty, ErrorNote, SkeletonRows, Stat, pct } from '@/components/ui';
 import { MatchTile, PredictionCard } from '@/components/MatchCard';
 import { NewsList } from '@/components/NewsList';
 import { StandingsTable } from '@/components/StandingsTable';
-import { IconCoach, IconMatches, IconNews, IconPredictions, IconTable, IconTarget } from '@/components/icons';
+import { IconCoach } from '@/components/icons';
 import { LEAGUES } from '@/lib/config/leagues';
 import { soft } from '@/lib/providers/http';
 import { scoreboard, standings } from '@/lib/providers/espn';
@@ -64,9 +64,21 @@ function CardSkeleton({ title }: { title: string }) {
 /* ----------------------------------------------------------------- sections */
 
 async function HeroSection() {
-  const fixtures = await soft(() => upcomingMatches(7), [] as Match[], 'hero fixtures');
+  // Both are already cached by the time the rest of the page renders, so this
+  // pair costs nothing extra — and it keeps a measured number in the hero
+  // instead of a slogan.
+  const [fixtures, record] = await Promise.all([
+    soft(() => upcomingMatches(7), [] as Match[], 'hero fixtures'),
+    soft(() => trackRecord(), null, 'hero track record'),
+  ]);
   const leagues = new Set(fixtures.map((m) => m.leagueId)).size;
-  return <Hero fixtures={fixtures.length} leagues={leagues || LEAGUES.length} />;
+  return (
+    <Hero
+      fixtures={fixtures.length}
+      leagues={leagues || LEAGUES.length}
+      accuracy={record && record.overall.matches > 0 ? record.overall.accuracy : undefined}
+    />
+  );
 }
 
 /** Live matches when there are any, otherwise the next fixtures to come. */
@@ -86,7 +98,7 @@ async function TodaySection() {
 
   return (
     <Card>
-      <CardHeader title={headline} icon={<IconMatches className="h-4 w-4" />} action="All matches" actionHref="/matches" />
+      <CardHeader title={headline} action="All matches" actionHref="/matches" />
       {shown.length === 0 ? (
         <Empty title="Nothing scheduled today" detail="No fixtures in the configured competitions. Check the Matches page for the week ahead." />
       ) : (
@@ -105,7 +117,7 @@ async function TopPredictions() {
   if (!matches.length) {
     return (
       <Card>
-        <CardHeader title="Top predictions" icon={<IconPredictions className="h-4 w-4" />} />
+        <CardHeader title="Top predictions" />
         <Empty title="No upcoming fixtures" detail="Nothing scheduled in the next five days." />
       </Card>
     );
@@ -122,7 +134,6 @@ async function TopPredictions() {
     <Card>
       <CardHeader
         title="Strongest calls"
-        icon={<IconPredictions className="h-4 w-4" />}
         action="All predictions"
         actionHref="/predictions"
       />
@@ -143,7 +154,7 @@ async function TableWidget() {
   const table = await soft(() => standings('eredivisie'), null, 'dashboard standings');
   return (
     <Card>
-      <CardHeader title="Eredivisie" icon={<IconTable className="h-4 w-4" />} action="All tables" actionHref="/leagues" />
+      <CardHeader title="Eredivisie" action="All tables" actionHref="/leagues" />
       <div className="pb-2">
         <StandingsTable standings={table} limit={6} compact />
       </div>
@@ -156,7 +167,7 @@ async function AccuracyCard() {
   if (!record || record.overall.matches === 0) {
     return (
       <Card>
-        <CardHeader title="Track record" icon={<IconTarget className="h-4 w-4" />} />
+        <CardHeader title="Track record" />
         <ErrorNote what="The track record" />
       </Card>
     );
@@ -175,14 +186,10 @@ async function AccuracyCard() {
 
   return (
     <Card>
-      <CardHeader title="Track record" icon={<IconTarget className="h-4 w-4" />} action="Full detail" actionHref="/track-record" />
-      <div className="grid grid-cols-3 gap-2 px-4 pb-2 pt-3.5 sm:px-5">
-        {stats.map((stat) => (
-          <div key={stat.label}>
-            <p className="font-display text-[26px] font-extrabold italic leading-none tabular text-chalk">{stat.value}</p>
-            <p className="mt-1.5 text-[11px] font-medium text-silver">{stat.label}</p>
-            <p className="text-[10.5px] text-faint">{stat.note}</p>
-          </div>
+      <CardHeader title="Track record" action="Full detail" actionHref="/track-record" />
+      <div className="grid grid-cols-3 gap-3 px-5 pb-2 pt-4">
+        {stats.map((stat, index) => (
+          <Stat key={stat.label} {...stat} size="md" accent={index === 0} />
         ))}
       </div>
       <p className="px-4 pb-4 pt-2 text-[11.5px] leading-relaxed text-faint sm:px-5">
@@ -197,7 +204,7 @@ async function NewsSection() {
   const items = await soft(() => allNews(7), [], 'dashboard news');
   return (
     <Card>
-      <CardHeader title="Football news" icon={<IconNews className="h-4 w-4" />} action="All news" actionHref="/news" />
+      <CardHeader title="Football news" action="All news" actionHref="/news" />
       <NewsList items={items} />
     </Card>
   );

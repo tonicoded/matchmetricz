@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { Card, CardHeader, Empty, PageHeader, SkeletonRows, pct } from '@/components/ui';
-import { IconInfo, IconScales, IconTarget } from '@/components/icons';
+import { IconInfo } from '@/components/icons';
 import { soft } from '@/lib/providers/http';
 import { trackRecord } from '@/lib/model/track-record';
 import { MODEL_VERSION } from '@/lib/model/blend';
@@ -132,7 +132,7 @@ function Headline({ record }: { record: TrackRecord }) {
 
   return (
     <Card>
-      <CardHeader title="Overall" icon={<IconTarget className="h-4 w-4" />} />
+      <CardHeader title="Overall" />
       <div className="grid gap-4 px-4 py-4 sm:grid-cols-2 sm:px-5 lg:grid-cols-4">
         {cards.map((card) => (
           <div key={card.label}>
@@ -169,7 +169,7 @@ function Headline({ record }: { record: TrackRecord }) {
 function ByLeague({ record }: { record: TrackRecord }) {
   return (
     <Card>
-      <CardHeader title="By competition" icon={<IconScales className="h-4 w-4" />} />
+      <CardHeader title="By competition" />
       <div className="overflow-x-auto">
         <table className="w-full min-w-[480px] text-[12.5px]">
           <thead>

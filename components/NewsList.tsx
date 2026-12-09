@@ -56,7 +56,10 @@ export function NewsRow({ item }: { item: NewsItem }) {
       rel="noreferrer noopener"
       className="focus-ring group flex gap-3 rounded-[11px] p-2 transition-colors hover:bg-white/[0.03]"
     >
-      {item.image ? (
+      {/* No placeholder when a feed carries no thumbnail: a column of empty
+          grey rectangles looks like a failed load. The headline simply takes
+          the full width instead. */}
+      {item.image && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={item.image}
@@ -64,8 +67,6 @@ export function NewsRow({ item }: { item: NewsItem }) {
           loading="lazy"
           className="h-14 w-[72px] shrink-0 rounded-[9px] object-cover"
         />
-      ) : (
-        <span className="h-14 w-[72px] shrink-0 rounded-[9px] bg-white/[0.045]" aria-hidden />
       )}
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 block text-[12.5px] font-medium leading-snug text-silver transition-colors group-hover:text-chalk">

@@ -2,92 +2,142 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ---------------------------------------------------------------- tokens */
+/* ==========================================================================
+   Design tokens
+   Brand palette from the logo sheet: near-black, deep forest, neon green,
+   white, silver. Nothing outside this list appears in the UI.
+   ========================================================================== */
 :root {
-  --ground: #010200;        /* near-black */
-  --surface: #070A08;
-  --surface-2: #0B100D;
-  --forest: #041105;        /* deep forest green */
-  --neon: #1CDF33;          /* brand neon */
-  --neon-soft: #00c21a;
+  --ground: #010200;
+  --surface: #080A09;
+  --surface-2: #0D100E;
+  --surface-3: #141815;
+  --forest: #041105;
+  --neon: #1cdf33;
+  --neon-deep: #00c21a;
+  --neon-bright: #39ff14;
   --lime: #d4ff00;
   --chalk: #f7f7f7;
   --silver: #e2e4e3;
   --muted: #8a948e;
+  --faint: #5a635d;
   --line: rgba(255, 255, 255, 0.07);
-  --line-strong: rgba(255, 255, 255, 0.12);
-  --brand-gradient: linear-gradient(100deg, #00c21a 0%, #1cdf33 42%, #39ff14 72%, #d4ff00 100%);
+  --line-strong: rgba(255, 255, 255, 0.13);
+  --brand-gradient: linear-gradient(100deg, #00c21a 0%, #1cdf33 42%, #39ff14 74%, #d4ff00 100%);
+
+  /* Text sitting on a neon flood panel. */
+  --on-neon: #04120a;
 }
 
-* { -webkit-tap-highlight-color: transparent; }
+* {
+  -webkit-tap-highlight-color: transparent;
+}
 
-html { color-scheme: dark; }
+html {
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
 
 body {
   background: var(--ground);
   color: var(--chalk);
-  font-feature-settings: 'cv11', 'ss01';
+  font-feature-settings: 'cv05', 'cv08', 'ss03';
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.011em;
 }
 
-/* A single soft pitch-light wash behind the app. No per-card glow. */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(900px 480px at 18% -10%, rgba(28, 223, 51, 0.09), transparent 70%),
-    radial-gradient(700px 420px at 92% 0%, rgba(0, 194, 26, 0.05), transparent 70%);
+::selection {
+  background: var(--neon);
+  color: var(--on-neon);
 }
 
-::selection { background: rgba(28, 223, 51, 0.28); color: #fff; }
-
-/* ----------------------------------------------------------- scrollbars */
-*::-webkit-scrollbar { width: 10px; height: 10px; }
-*::-webkit-scrollbar-track { background: transparent; }
+/* Thin, quiet scrollbars — a fat grey bar is the fastest way to look unfinished. */
+*::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
 *::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.08);
   border-radius: 999px;
   border: 3px solid transparent;
   background-clip: content-box;
 }
-*::-webkit-scrollbar-thumb:hover { background: rgba(28, 223, 51, 0.35); background-clip: content-box; }
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.18);
+  background-clip: content-box;
+}
+
+/* A horizontal scroller that should not advertise itself. */
+.no-bar {
+  scrollbar-width: none;
+}
+.no-bar::-webkit-scrollbar {
+  display: none;
+}
+
+@layer base {
+  /* Headlines carry the logo's forward lean. Applied through a class rather
+     than to h1/h2, so a heading can opt out where the lean would be wrong. */
+  .display {
+    font-family: var(--font-display), 'Archivo', sans-serif;
+    font-weight: 800;
+    font-style: italic;
+    letter-spacing: -0.028em;
+    line-height: 0.92;
+  }
+}
 
 @layer components {
+  /* ---------------------------------------------------------------- surface */
   .card {
-    @apply rounded-xl border border-line bg-[#070A08]/80 backdrop-blur-[2px];
-  }
-  .card-pad { @apply p-4 sm:p-5; }
-
-  .card-title {
-    @apply flex items-center gap-2.5 text-[13px] font-semibold uppercase tracking-[0.08em] text-silver;
+    position: relative;
+    border-radius: 18px;
+    background: var(--surface);
+    border: 1px solid var(--line);
   }
 
-  .hairline { @apply border-t border-line; }
-
-  .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-[11px] px-4 py-2.5 text-[13px]
-           font-semibold transition-colors duration-150 disabled:opacity-50;
+  /* One flood panel per screen, maximum. It is the loudest thing we own and
+     it stops working the moment it is used twice. */
+  .flood {
+    background: var(--neon);
+    color: var(--on-neon);
+    border: none;
   }
-  .btn-primary {
-    color: #021004;
-    background: var(--brand-gradient);
-  }
-  .btn-primary:hover { filter: brightness(1.07); }
-  .btn-ghost {
-    @apply border border-line-strong bg-white/[0.03] text-silver;
-  }
-  .btn-ghost:hover { @apply bg-white/[0.07] text-chalk; }
-
-  .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1
-           text-[11px] font-medium text-muted;
+  .flood .display {
+    color: var(--on-neon);
   }
 
-  .tabular { font-variant-numeric: tabular-nums; }
+  .rule {
+    height: 1px;
+    background: var(--line);
+    border: 0;
+  }
+
+  /* ------------------------------------------------------------------ type */
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  .stat {
+    font-family: var(--font-display), 'Archivo', sans-serif;
+    font-weight: 800;
+    font-style: italic;
+    letter-spacing: -0.03em;
+    line-height: 0.9;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
 
   .brand-text {
     background: var(--brand-gradient);
@@ -96,36 +146,136 @@ body::before {
     color: transparent;
   }
 
-  /* The one place the gradient is allowed to be loud. */
-  .gradient-rule {
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(28, 223, 51, 0.55), transparent);
+  /* --------------------------------------------------------------- controls */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 12px;
+    padding: 11px 18px;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+  }
+  .btn:active {
+    transform: translateY(0.5px);
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    pointer-events: none;
   }
 
+  .btn-primary {
+    background: var(--neon);
+    color: var(--on-neon);
+  }
+  .btn-primary:hover {
+    background: var(--neon-bright);
+  }
+
+  .btn-ghost {
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    color: var(--silver);
+  }
+  .btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--chalk);
+  }
+
+  /* On a flood panel the usual buttons disappear — invert them. */
+  .flood .btn-primary {
+    background: var(--on-neon);
+    color: var(--neon);
+  }
+  .flood .btn-primary:hover {
+    background: #000;
+  }
+  .flood .btn-ghost {
+    border-color: rgba(4, 18, 10, 0.28);
+    color: var(--on-neon);
+  }
+  .flood .btn-ghost:hover {
+    background: rgba(4, 18, 10, 0.08);
+  }
+
+  /* A row of filters. Selected state is solid, never a tinted outline. */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    padding: 7px 14px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--muted);
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .pill:hover {
+    color: var(--chalk);
+    border-color: var(--line-strong);
+  }
+  .pill[data-active='true'] {
+    background: var(--neon);
+    border-color: var(--neon);
+    color: var(--on-neon);
+    font-weight: 600;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .focus-ring {
+    outline: none;
+  }
+  .focus-ring:focus-visible {
+    outline: 2px solid var(--neon);
+    outline-offset: 2px;
+  }
+
+  /* ------------------------------------------------------------- loading */
   .skeleton {
-    @apply relative overflow-hidden rounded-lg bg-white/[0.045];
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04);
   }
   .skeleton::after {
     content: '';
     position: absolute;
     inset: 0;
     transform: translateX(-100%);
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
-    animation: shimmer 1.6s infinite;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.055), transparent);
+    animation: shimmer 1.4s infinite;
   }
-  @keyframes shimmer { 100% { transform: translateX(100%); } }
-
-  .focus-ring {
-    @apply outline-none ring-offset-0 focus-visible:ring-2 focus-visible:ring-neon/60;
+  @keyframes shimmer {
+    100% {
+      transform: translateX(100%);
+    }
   }
 }
 
-/* --------------------------------------------------------- reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
-  .skeleton::after { animation: none; }
 }
