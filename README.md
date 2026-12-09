@@ -231,27 +231,29 @@ anything failing loudly, so this test is the guard against that.
 
 ## Deploying
 
-GitHub → Vercel. No environment variables are required to get a working
-deployment: every source is free and keyless.
+GitHub → Vercel, with nothing to configure: no environment variables, no cron
+job, no dashboard settings. Every source is free and keyless.
 
 ```bash
 git push                       # then import the repo at vercel.com/new
 ```
 
-Verified from a clean clone: `npm ci && npm run build && npx next start` serves
-every route. The build prerenders the static pages, which fills Next's fetch
-cache, and that cache ships with the deployment — so the first visitor after a
-deploy does not pay for a cold fit either.
+Verified from a clean clone — `npm ci && npm run build && npx next start` —
+every route answers 200. The build prerenders the static pages, which fills
+Next's fetch cache, and that cache ships with the deployment.
 
-`vercel.json` registers one cron job (`/api/cron/warm`, daily at 05:00 UTC —
-the most the free plan allows). It pre-builds the model fits, the Elo table and
-the track record so no visitor pays for a cold fit, which takes about ten
-seconds.
+There used to be a daily cron here that pre-warmed the model fits. It was
+removed once the thing it was avoiding got measured: fitting all seven leagues
+from a standing start, no cache of any kind, is about 500ms, and the track
+record another second. The README claimed ten. What the cron warmed also
+expired within hours of running, and a free plan may only run one daily — so
+it was paying for an open endpoint to save a visitor two seconds, once.
 
-**Set `CRON_SECRET` in the Vercel project.** Without it that endpoint is open,
-and it is the one route that costs real function time — on a public repo the
-path is public too. Vercel sends the header automatically once the variable
-exists; nothing else needs changing.
+```
+7 league fits    485 ms     746 to 4,906 matches each
+track record    1496 ms     790 graded
+fixtures, 7d     526 ms     64 matches
+```
 
 Caching strategy, all on the free tier:
 

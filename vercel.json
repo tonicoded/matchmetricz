@@ -1,11 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "nextjs",
-  "crons": [
-    {
-      "comment": "Warms the per-league model fits, the Elo table and the track record so no visitor pays for a cold fit (~10s). Once a day, because Vercel's free plan runs a cron at most daily — the fit lifetime matches that, since the training CSVs only gain yesterday's results.",
-      "path": "/api/cron/warm",
-      "schedule": "0 5 * * *"
-    }
-  ]
+  "framework": "nextjs"
 }

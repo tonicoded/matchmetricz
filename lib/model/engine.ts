@@ -20,9 +20,10 @@ import type { BlendResult } from './blend';
 
 // 24 hours. The fit's inputs are the football-data.co.uk season CSVs, which
 // gain at most a day's results at a time, so refitting more often buys
-// nothing — and Vercel's free plan warms the cache once a day, so a shorter
-// lifetime only means visitors paying for the cold fit instead of the cron.
-// Live scores and odds are cached separately and far more briefly.
+// nothing. The lifetime is about avoiding pointless work rather than about
+// latency: fitting all seven leagues from a standing start measures ~500ms,
+// so a miss costs a visitor very little. Live scores and odds are cached
+// separately and far more briefly.
 const FIT_TTL = 86_400;
 /** How long to sit on a result that came back empty because a source failed. */
 const RETRY_TTL = 120;
