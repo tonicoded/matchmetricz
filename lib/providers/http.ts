@@ -28,37 +28,45 @@ interface FetchOptions {
   source: string;
   timeoutMs?: number;
   headers?: Record<string, string>;
-  /** Minimum gap between two requests to the same host, in ms. */
-  minIntervalMs?: number;
+  /** Override the per-host concurrency limit for a fragile source. */
+  concurrency?: number;
 }
 
-const lastRequestAt = new Map<string, number>();
-const hostQueue = new Map<string, Promise<unknown>>();
+/** Requests in flight per host, and who is waiting for a slot. */
+const inFlight = new Map<string, number>();
+const waiting = new Map<string, (() => void)[]>();
 
-function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
+/** How many requests may be open to one host at a time.
+ *
+ *  Strict serialisation was politeness taken too far: a week of fixtures is
+ *  dozens of calls to the same host, and one-at-a-time turned a 700ms page
+ *  into a 25-second one. A small pool is still a well-behaved client — a
+ *  browser opens six connections per host for exactly this reason. */
+const MAX_CONCURRENT_PER_HOST = 6;
 
-/** Serialises requests per host and keeps a polite minimum gap between them. */
-async function throttled<T>(host: string, gap: number, run: () => Promise<T>): Promise<T> {
-  const previous = hostQueue.get(host) ?? Promise.resolve();
-  const next = previous.then(async () => {
-    const since = Date.now() - (lastRequestAt.get(host) ?? 0);
-    if (since < gap) await sleep(gap - since);
-    lastRequestAt.set(host, Date.now());
-    return run();
-  });
-  hostQueue.set(
-    host,
-    next.catch(() => undefined),
-  );
-  return next;
+async function withSlot<T>(host: string, limit: number, run: () => Promise<T>): Promise<T> {
+  const open = inFlight.get(host) ?? 0;
+  if (open >= limit) {
+    await new Promise<void>((resolve) => {
+      const queue = waiting.get(host) ?? [];
+      queue.push(resolve);
+      waiting.set(host, queue);
+    });
+  }
+  inFlight.set(host, (inFlight.get(host) ?? 0) + 1);
+  try {
+    return await run();
+  } finally {
+    inFlight.set(host, Math.max(0, (inFlight.get(host) ?? 1) - 1));
+    const next = waiting.get(host)?.shift();
+    if (next) next();
+  }
 }
 
 async function request(url: string, options: FetchOptions): Promise<Response> {
-  const { revalidate, source, timeoutMs = 12_000, headers = {}, minIntervalMs = 120 } = options;
+  const { revalidate, source, timeoutMs = 12_000, headers = {}, concurrency } = options;
   const host = new URL(url).host;
-  return throttled(host, minIntervalMs, async () => {
+  return withSlot(host, concurrency ?? MAX_CONCURRENT_PER_HOST, async () => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {

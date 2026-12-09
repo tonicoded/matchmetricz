@@ -37,14 +37,29 @@ const LEAGUE_FEEDS: Partial<Record<LeagueId, { url: string; source: string }[]>>
 
 /** Headlines that are clearly a different sport, which the wide Google News
  *  query occasionally drags in. */
-const OFF_TOPIC = /\b(nfl|nba|mlb|nhl|college football|cfb|quarterback|touchdown|home run|golf|tennis|cricket|rugby|nascar|ufc|boxing|wnba|formula 1|f1 )\b/i;
+const OFF_TOPIC =
+  /\b(nfl|nba|mlb|nhl|college football|cfb|quarterback|touchdown|home run|golf|tennis|cricket|rugby|nascar|ufc|boxing|wnba|formula 1|f1 |darts|snooker|fight night|heavyweight|grand prix|wielrennen|schaatsen)\b/i;
 
 /** Publisher-wide promos that leak into a section feed — a broadcaster's
  *  football RSS will now and then carry a trail for a drama or a podcast.
  *  Matching on the article's own URL section is more reliable than guessing
  *  from the words in a headline. */
 const OFF_SECTION =
-  /\/(culture|entertainment|arts|tv|film|movies|music|books|food|recipes|travel|weather|politics|business)\//i;
+  /\/(culture|entertainment|arts|tv|film|movies|music|books|food|recipes|travel|weather|politics|business|iplayer|podcasts|programmes)\//i;
+
+/** Another sport, named by the article's own URL.
+ *
+ *  Several of these feeds are a publisher's whole sports desk rather than a
+ *  football desk — NU.nl files darts under `/sport-overig/`, Sky parks
+ *  cross-sport clips under `/watch/video/`. The path is what the publisher
+ *  actually believes the piece is about, so it beats guessing from the
+ *  headline: "Lewis vs Bruno! Calzaghe's stunning round" contains no sport
+ *  word at all. */
+const OTHER_SPORT =
+  /\/(sport-overig|formule-1|formula-?1|boxing|cricket|rugby-union|rugby-league|rugby|tennis|golf|darts|snooker|cycling|wielrennen|nfl|nba|mlb|nhl|olympics|athletics|motorsport|motogp|basketball|baseball|hockey|racing)\//i;
+
+/** Cross-sport video and gallery hubs, which carry no sport in their path. */
+const OFF_FORMAT = /\/(watch\/video|video\/watch|photos)\//i;
 
 /* ------------------------------------------------------------- RSS parsing */
 
@@ -147,11 +162,15 @@ function normalizeTitle(title: string): string {
     .slice(0, 70);
 }
 
-function dedupe(items: NewsItem[]): NewsItem[] {
+/** Exported for tests: the off-topic rules are the whole reason the feed is
+ *  readable, and they only break silently. */
+export function dedupe(items: NewsItem[]): NewsItem[] {
   const seen = new Map<string, NewsItem>();
   for (const item of items) {
     const key = normalizeTitle(item.title);
-    if (!key || OFF_TOPIC.test(item.title) || OFF_SECTION.test(item.url)) continue;
+    if (!key) continue;
+    if (OFF_TOPIC.test(item.title)) continue;
+    if (OFF_SECTION.test(item.url) || OTHER_SPORT.test(item.url) || OFF_FORMAT.test(item.url)) continue;
     const existing = seen.get(key);
     // Keep whichever copy carries an image, then whichever is newer.
     if (!existing || (!existing.image && item.image) || item.publishedAt > existing.publishedAt) {

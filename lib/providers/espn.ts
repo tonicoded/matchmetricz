@@ -71,7 +71,10 @@ const EventSchema = z
             competitors: z.array(CompetitorSchema).optional(),
             status: StatusSchema.optional(),
             venue: z.object({ fullName: z.string().optional() }).passthrough().optional(),
-            odds: z.array(z.record(z.unknown())).optional(),
+            // A month payload carries `odds: [null]` for fixtures with no
+            // price. Without the nullable this one field fails the whole
+            // response and the day silently returns no fixtures at all.
+            odds: z.array(z.record(z.unknown()).nullable()).optional(),
           })
           .passthrough(),
       )
@@ -81,10 +84,29 @@ const EventSchema = z
 
 const ScoreboardSchema = z
   .object({
-    leagues: z.array(z.record(z.unknown())).optional(),
-    events: z.array(EventSchema).optional(),
+    leagues: z.array(z.unknown()).optional(),
+    // Validated per entry below, not as an array: see `parseEvents`.
+    events: z.array(z.unknown()).optional(),
   })
   .passthrough();
+
+/** Parses each event on its own.
+ *
+ *  This endpoint is undocumented and occasionally ships a fixture in a shape we
+ *  have not seen. Validating the array as a whole means one odd entry empties
+ *  the entire matchday; validating entry by entry costs us that one fixture. */
+function parseEvents(payload: unknown, leagueId: LeagueId): Match[] {
+  const envelope = ScoreboardSchema.safeParse(payload);
+  if (!envelope.success) return [];
+  const out: Match[] = [];
+  for (const raw of envelope.data.events ?? []) {
+    const event = EventSchema.safeParse(raw);
+    if (!event.success) continue;
+    const match = toMatch(event.data, leagueId);
+    if (match) out.push(match);
+  }
+  return out;
+}
 
 /* ---------------------------------------------------------------- utilities */
 
@@ -219,27 +241,54 @@ export async function scoreboard(leagueId: LeagueId, date?: Date): Promise<Match
     // Live days refresh fast; archive days are effectively immutable.
     revalidate: live ? 45 : 21_600,
   });
-  const parsed = ScoreboardSchema.safeParse(payload);
-  if (!parsed.success) return [];
-  return (parsed.data.events ?? [])
-    .map((event) => toMatch(event, leagueId))
-    .filter((m): m is Match => m !== null);
+  return parseEvents(payload, leagueId);
 }
 
-/** Fixtures across a date window, one request per day, in parallel per league. */
+/** A whole calendar month of fixtures in one request.
+ *
+ *  `dates=YYYYMM` is the single most useful thing this endpoint does: asking
+ *  per day meant 8 requests per league for one week of fixtures, and 56 across
+ *  the app. Date *ranges* (`YYYYMMDD-YYYYMMDD`) are rejected with a 400, but a
+ *  month is accepted and returns the lot. */
+export async function scoreboardMonth(leagueId: LeagueId, year: number, month: number): Promise<Match[]> {
+  const config = requireLeague(leagueId);
+  const stamp = `${year}${String(month + 1).padStart(2, '0')}`;
+  const now = new Date();
+  const isCurrentMonth = year === now.getUTCFullYear() && month === now.getUTCMonth();
+  const payload = await fetchJson(`${SITE}/${config.espn}/scoreboard?dates=${stamp}`, {
+    source: `ESPN ${config.espn} scoreboard ${stamp}`,
+    // The current month contains live matches; past and future ones settle.
+    revalidate: isCurrentMonth ? 60 : 21_600,
+  });
+  return parseEvents(payload, leagueId);
+}
+
+/** Fixtures across a date window. Fetches by month, then filters. */
 export async function scoreboardRange(leagueId: LeagueId, from: Date, to: Date): Promise<Match[]> {
-  const days: Date[] = [];
-  const cursor = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate()));
-  const end = Date.UTC(to.getUTCFullYear(), to.getUTCMonth(), to.getUTCDate());
-  while (cursor.getTime() <= end && days.length < 31) {
-    days.push(new Date(cursor));
-    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  const months: { year: number; month: number }[] = [];
+  const cursor = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), 1));
+  const end = Date.UTC(to.getUTCFullYear(), to.getUTCMonth(), 1);
+  while (cursor.getTime() <= end && months.length < 4) {
+    months.push({ year: cursor.getUTCFullYear(), month: cursor.getUTCMonth() });
+    cursor.setUTCMonth(cursor.getUTCMonth() + 1);
   }
-  const batches = await Promise.all(days.map((day) => soft(() => scoreboard(leagueId, day), [], `scoreboard ${leagueId}`)));
+
+  const batches = await Promise.all(
+    months.map((m) => soft(() => scoreboardMonth(leagueId, m.year, m.month), [], `scoreboard ${leagueId}`)),
+  );
+
+  const start = from.getTime();
+  const finish = to.getTime();
   const seen = new Set<string>();
   return batches
     .flat()
-    .filter((match) => (seen.has(match.id) ? false : (seen.add(match.id), true)))
+    .filter((match) => {
+      const time = new Date(match.kickoff).getTime();
+      if (time < start || time > finish) return false;
+      if (seen.has(match.id)) return false;
+      seen.add(match.id);
+      return true;
+    })
     .sort((a, b) => a.kickoff.localeCompare(b.kickoff));
 }
 
@@ -446,7 +495,7 @@ export async function matchSummary(leagueId: LeagueId, eventId: string): Promise
       })
     : undefined;
 
-  const oddsBlock = parsed.data.pickcenter?.[0] ?? parsed.data.odds?.[0];
+  const oddsBlock = parsed.data.pickcenter?.[0] ?? parsed.data.odds?.[0] ?? undefined;
   const gameInfo = parsed.data.gameInfo as Record<string, any> | undefined;
 
   return {
