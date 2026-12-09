@@ -125,7 +125,7 @@ The closing market is the sharper forecaster, and the app says so on the
 it offers instead is a stated reason for every number and a calibration curve
 you can check.
 
-The `/track-record` page recomputes this live every six hours — the figures are
+The `/track-record` page recomputes this live once a day — the figures are
 never typed in.
 
 ### Tuning
@@ -171,7 +171,7 @@ accuracy figures — we cannot grade it honestly.
 ## Testing
 
 ```bash
-npm test             # 39 tests
+npm test             # 51 tests
 OFFLINE=1 npm test   # skips the live source checks
 ```
 
@@ -190,9 +190,10 @@ GitHub → Vercel. No environment variables are required.
 git push                       # then import the repo at vercel.com/new
 ```
 
-`vercel.json` registers one cron job (`/api/cron/warm`, every 6 hours) which
-pre-builds the model fits and the track record so no visitor pays for a cold
-fit. Set `CRON_SECRET` in the project to lock that endpoint down.
+`vercel.json` registers one cron job (`/api/cron/warm`, daily at 05:00 UTC —
+the most the free plan allows). It pre-builds the model fits, the Elo table and
+the track record so no visitor pays for a cold fit, which takes about ten
+seconds. Set `CRON_SECRET` in the project to lock that endpoint down.
 
 Caching strategy, all on the free tier:
 
@@ -201,7 +202,7 @@ Caching strategy, all on the free tier:
 | Live scoreboard | 45 s |
 | Fixtures, standings | 5–60 min |
 | News | 15 min |
-| Model fits, Elo, track record | 6 h |
+| Model fits, Elo, track record | 24 h |
 | Historical CSVs (finished seasons) | 7 days |
 
 ---

@@ -4,7 +4,8 @@
  *  for the expensive things — a fitted model per league, the Elo table and the
  *  track record — so they land in the Data Cache before a visitor needs them.
  *
- *  Vercel Cron calls this every six hours, matching the cache lifetime. */
+ *  Vercel Cron calls this once a day, which is the most the free plan allows
+ *  and matches how often the training data actually changes. */
 
 import { LEAGUES } from '@/lib/config/leagues';
 import { soft } from '@/lib/providers/http';
