@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { Hero } from '@/components/Hero';
+import { Hero, type FeaturedFixture } from '@/components/Hero';
 import { Card, CardHeader, Empty, ErrorNote, SkeletonRows, Stat, pct } from '@/components/ui';
 import { MatchTile, PredictionCard } from '@/components/MatchCard';
 import { NewsList } from '@/components/NewsList';
@@ -10,8 +10,9 @@ import { LEAGUES } from '@/lib/config/leagues';
 import { soft } from '@/lib/providers/http';
 import { scoreboard, standings } from '@/lib/providers/espn';
 import { allNews } from '@/lib/providers/news';
-import { predictMany, upcomingMatches } from '@/lib/model/engine';
+import { eloTable, predictMany, upcomingMatches } from '@/lib/model/engine';
 import { trackRecord } from '@/lib/model/track-record';
+import { ratingOf } from '@/lib/model/elo';
 import type { Match } from '@/lib/types';
 
 export const revalidate = 60;
@@ -67,20 +68,50 @@ async function HeroSection() {
   // Both are already cached by the time the rest of the page renders, so this
   // pair costs nothing extra — and it keeps a measured number in the hero
   // instead of a slogan.
-  const [fixtures, record, news] = await Promise.all([
+  const [fixtures, record] = await Promise.all([
     soft(() => upcomingMatches(7), [] as Match[], 'hero fixtures'),
     soft(() => trackRecord(), null, 'hero track record'),
-    soft(() => allNews(4), [], 'hero news'),
   ]);
   const leagues = new Set(fixtures.map((m) => m.leagueId)).size;
+  const featured = await soft(() => pickFeatured(fixtures), null, 'featured fixture');
+
   return (
     <Hero
       fixtures={fixtures.length}
       leagues={leagues || LEAGUES.length}
       accuracy={record && record.overall.matches > 0 ? record.overall.accuracy : undefined}
-      news={news}
+      featured={featured}
     />
   );
+}
+
+/** The fixture that leads the page.
+ *
+ *  "Biggest" is the two sides' combined Elo, which is a number we already
+ *  compute from results rather than an editorial opinion about which clubs
+ *  matter. Preference goes to anything kicking off within two days, so the
+ *  hero stays about tonight rather than about next weekend; failing that it
+ *  falls back to the best fixture in the whole window. */
+async function pickFeatured(fixtures: Match[]): Promise<FeaturedFixture | null> {
+  if (!fixtures.length) return null;
+
+  const elo = await eloTable();
+  const soon = Date.now() + 2 * 86_400_000;
+  const weight = (match: Match) =>
+    ratingOf(elo, match.home.id) + ratingOf(elo, match.away.id);
+
+  const pool = fixtures.filter((match) => new Date(match.kickoff).getTime() <= soon);
+  const candidates = (pool.length ? pool : fixtures)
+    .slice()
+    .sort((a, b) => weight(b) - weight(a))
+    .slice(0, 6);
+
+  const predictions = await predictMany(candidates);
+  for (const match of candidates) {
+    const prediction = predictions.get(match.id);
+    if (prediction) return { match, prediction };
+  }
+  return null;
 }
 
 /** Live matches when there are any, otherwise the next fixtures to come. */
@@ -209,11 +240,7 @@ async function AccuracyCard() {
 }
 
 async function NewsSection() {
-  // Skips what the hero is already showing. Both calls hit the same cached
-  // list, so this costs nothing and simply avoids printing the lead story
-  // twice on one screen.
-  const all = await soft(() => allNews(12), [], 'dashboard news');
-  const items = all.slice(4);
+  const items = await soft(() => allNews(8), [], 'dashboard news');
   return (
     <Card>
       <CardHeader title="Football news" action="All news" actionHref="/news" />
