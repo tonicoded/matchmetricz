@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "crons": [
+    {
+      "comment": "Warms the per-league model fits and the track record so no visitor pays for a cold fit.",
+      "path": "/api/cron/warm",
+      "schedule": "0 */6 * * *"
+    }
+  ]
+}

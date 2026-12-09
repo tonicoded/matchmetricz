@@ -1,0 +1,148 @@
+import { Suspense } from 'react';
+import Link from 'next/link';
+import { Card, Empty, PageHeader, SkeletonRows } from '@/components/ui';
+import { PredictionCard } from '@/components/MatchCard';
+import { LEAGUES, isLeagueId } from '@/lib/config/leagues';
+import { soft } from '@/lib/providers/http';
+import { predictMany, upcomingMatches } from '@/lib/model/engine';
+import type { LeagueId, Match, Prediction } from '@/lib/types';
+
+export const revalidate = 300;
+export const maxDuration = 60;
+
+export const metadata = {
+  title: 'Predictions',
+  description: 'Every upcoming fixture with its win, draw and loss probability, sortable by model confidence.',
+};
+
+interface SearchParams {
+  league?: string;
+  sort?: string;
+  window?: string;
+}
+
+const WINDOWS = [3, 7, 14];
+
+export default function PredictionsPage({ searchParams }: { searchParams: SearchParams }) {
+  const leagueFilter = searchParams.league && isLeagueId(searchParams.league) ? searchParams.league : null;
+  const sort = searchParams.sort === 'kickoff' ? 'kickoff' : 'confidence';
+  const windowDays = WINDOWS.includes(Number(searchParams.window)) ? Number(searchParams.window) : 7;
+
+  return (
+    <div>
+      <PageHeader
+        title="Predictions"
+        subtitle="Every fixture we can model in the days ahead. Confidence is how far the leading outcome sits above a three-way coin flip — a sorting aid, not a promise."
+      />
+
+      <Filters league={leagueFilter} sort={sort} windowDays={windowDays} />
+
+      <Suspense
+        key={`${leagueFilter}-${sort}-${windowDays}`}
+        fallback={
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            {Array.from({ length: 8 }, (_, i) => (
+              <div key={i} className="skeleton h-[224px] rounded-[14px]" />
+            ))}
+          </div>
+        }
+      >
+        <PredictionGrid league={leagueFilter} sort={sort} windowDays={windowDays} />
+      </Suspense>
+    </div>
+  );
+}
+
+function Filters({ league, sort, windowDays }: { league: LeagueId | null; sort: string; windowDays: number }) {
+  const href = (next: Partial<{ league: LeagueId | null; sort: string; window: number }>) => {
+    const search = new URLSearchParams();
+    const nextLeague = next.league === undefined ? league : next.league;
+    const nextSort = next.sort ?? sort;
+    const nextWindow = next.window ?? windowDays;
+    if (nextLeague) search.set('league', nextLeague);
+    if (nextSort !== 'confidence') search.set('sort', nextSort);
+    if (nextWindow !== 7) search.set('window', String(nextWindow));
+    const query = search.toString();
+    return query ? `/predictions?${query}` : '/predictions';
+  };
+
+  const pill = (active: boolean) =>
+    `focus-ring shrink-0 rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors ${
+      active ? 'border-neon/45 bg-neon/10 text-neon' : 'border-line text-muted hover:text-chalk'
+    }`;
+
+  return (
+    <div className="mb-5 flex flex-col gap-3">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+        <Link href={href({ league: null })} className={pill(!league)}>All leagues</Link>
+        {LEAGUES.map((config) => (
+          <Link key={config.id} href={href({ league: config.id })} className={pill(league === config.id)}>
+            <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: config.accent }} />
+            {config.shortName}
+          </Link>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[11px] uppercase tracking-wide text-faint">Sort</span>
+        <Link href={href({ sort: 'confidence' })} className={pill(sort === 'confidence')}>Confidence</Link>
+        <Link href={href({ sort: 'kickoff' })} className={pill(sort === 'kickoff')}>Kickoff</Link>
+
+        <span className="ml-3 text-[11px] uppercase tracking-wide text-faint">Next</span>
+        {WINDOWS.map((days) => (
+          <Link key={days} href={href({ window: days })} className={pill(windowDays === days)}>
+            {days} days
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+async function PredictionGrid({ league, sort, windowDays }: { league: LeagueId | null; sort: string; windowDays: number }) {
+  const leagues = league ? [league] : LEAGUES.map((l) => l.id);
+  const matches = await soft(() => upcomingMatches(windowDays, leagues), [] as Match[], 'predictions fixtures');
+
+  if (!matches.length) {
+    return (
+      <Card>
+        <Empty
+          title="No fixtures to model"
+          detail="Nothing is scheduled in this window for the selected competitions. Try a wider window."
+        />
+      </Card>
+    );
+  }
+
+  const predictions = await soft(() => predictMany(matches), new Map<string, Prediction>(), 'predictions');
+  const rows = matches
+    .map((match) => ({ match, prediction: predictions.get(match.id) }))
+    .filter((row): row is { match: Match; prediction: Prediction } => Boolean(row.prediction));
+
+  rows.sort((a, b) =>
+    sort === 'confidence'
+      ? b.prediction.confidence - a.prediction.confidence
+      : a.match.kickoff.localeCompare(b.match.kickoff),
+  );
+
+  if (!rows.length) {
+    return (
+      <Card>
+        <Empty title="The model is unavailable" detail="Fixtures loaded, but the historical data needed to fit the model did not. This resolves on its own." />
+      </Card>
+    );
+  }
+
+  return (
+    <>
+      <p className="mb-3 text-[12px] text-faint">
+        <span className="tabular text-silver">{rows.length}</span> fixtures modelled.
+      </p>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        {rows.map(({ match, prediction }) => (
+          <PredictionCard key={match.id} match={match} prediction={prediction} />
+        ))}
+      </div>
+    </>
+  );
+}

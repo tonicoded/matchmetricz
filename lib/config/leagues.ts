@@ -1,0 +1,120 @@
+import type { LeagueId } from '../types';
+
+export interface LeagueConfig {
+  id: LeagueId;
+  name: string;
+  shortName: string;
+  country: string;
+  /** ESPN slug — the primary source for fixtures, scores, standings and news. */
+  espn: string;
+  /** football-data.co.uk division code. Null where no CSV history exists. */
+  csvDivision: string | null;
+  /** Google News query used for the league news feed. */
+  newsQuery: string;
+  /** Typical teams per season — used for sanity checks only. */
+  teams: number;
+  accent: string;
+}
+
+/** Add a league by adding one row here. Nothing else in the app hardcodes a league. */
+export const LEAGUES: LeagueConfig[] = [
+  {
+    id: 'eredivisie',
+    name: 'Eredivisie',
+    shortName: 'Eredivisie',
+    country: 'Netherlands',
+    espn: 'ned.1',
+    csvDivision: 'N1',
+    newsQuery: 'Eredivisie voetbal',
+    teams: 18,
+    accent: '#FF7A1A',
+  },
+  {
+    id: 'premier-league',
+    name: 'Premier League',
+    shortName: 'Premier League',
+    country: 'England',
+    espn: 'eng.1',
+    csvDivision: 'E0',
+    newsQuery: 'Premier League football',
+    teams: 20,
+    accent: '#8B5CF6',
+  },
+  {
+    id: 'la-liga',
+    name: 'LaLiga',
+    shortName: 'LaLiga',
+    country: 'Spain',
+    espn: 'esp.1',
+    csvDivision: 'SP1',
+    newsQuery: 'LaLiga football',
+    teams: 20,
+    accent: '#FF4D6D',
+  },
+  {
+    id: 'bundesliga',
+    name: 'Bundesliga',
+    shortName: 'Bundesliga',
+    country: 'Germany',
+    espn: 'ger.1',
+    csvDivision: 'D1',
+    newsQuery: 'Bundesliga football',
+    teams: 18,
+    accent: '#F5365C',
+  },
+  {
+    id: 'serie-a',
+    name: 'Serie A',
+    shortName: 'Serie A',
+    country: 'Italy',
+    espn: 'ita.1',
+    csvDivision: 'I1',
+    newsQuery: 'Serie A football',
+    teams: 20,
+    accent: '#2DD4BF',
+  },
+  {
+    id: 'ligue-1',
+    name: 'Ligue 1',
+    shortName: 'Ligue 1',
+    country: 'France',
+    espn: 'fra.1',
+    csvDivision: 'F1',
+    newsQuery: 'Ligue 1 football',
+    teams: 18,
+    accent: '#38BDF8',
+  },
+  {
+    id: 'champions-league',
+    name: 'UEFA Champions League',
+    shortName: 'Champions League',
+    country: 'Europe',
+    espn: 'uefa.champions',
+    // No football-data.co.uk history for European competition: the model falls
+    // back to cross-league Elo plus each club's domestic attack/defence fit.
+    csvDivision: null,
+    newsQuery: 'Champions League football',
+    teams: 36,
+    accent: '#60A5FA',
+  },
+];
+
+export const LEAGUE_IDS = LEAGUES.map((l) => l.id);
+
+const byId = new Map(LEAGUES.map((l) => [l.id, l]));
+const byEspn = new Map(LEAGUES.map((l) => [l.espn, l]));
+
+export function league(id: string): LeagueConfig | undefined {
+  return byId.get(id as LeagueId);
+}
+export function leagueByEspn(slug: string): LeagueConfig | undefined {
+  return byEspn.get(slug);
+}
+export function isLeagueId(value: unknown): value is LeagueId {
+  return typeof value === 'string' && byId.has(value as LeagueId);
+}
+export function requireLeague(id: string): LeagueConfig {
+  const found = byId.get(id as LeagueId);
+  if (!found) throw new Error(`Unknown league: ${id}`);
+  return found;
+}

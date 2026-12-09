@@ -1,0 +1,267 @@
+# MatchMetricz
+
+**Football Intelligence. Powered by Data.**
+
+Win/draw/loss probabilities, predicted scorelines and a plain-language "why" for
+every fixture in Europe's top competitions — built entirely on free, keyless
+data sources, with the model's accuracy published in full.
+
+```bash
+npm install
+npm run dev          # http://localhost:3000 — no configuration needed
+```
+
+There is no database, no API key and no `.env` required. Every external source
+is free and public, and every request goes through our own route handlers, which
+cache and throttle on our side so the browser never touches a third party.
+
+---
+
+## What's in it
+
+| Page | What it does |
+|---|---|
+| `/` | Hero, today's live or next fixtures, strongest calls, table widget, news, accuracy summary |
+| `/matches` | Fixtures and live scores by date and competition, with search |
+| `/match/[league]/[id]` | The core page: probabilities, predicted score, top 5 scorelines, O/U 2.5, BTTS, "why this prediction", H2H, form, home/away splits, model vs market |
+| `/predictions` | Every upcoming fixture, sortable by confidence or kickoff |
+| `/leagues` | Live standings per competition |
+| `/track-record` | Measured accuracy: 1X2 %, Brier, log loss, calibration curve, per league, against the bookmaker baseline |
+| `/news` | Aggregated headlines from ESPN, Google News and publisher feeds |
+| `/premium` | Subscription screen (presentational — payments are not connected) |
+| `/about-data` | Every source, what it is used for, and how the model works |
+| `/coach` | AI Coach placeholder with the provider seam described |
+
+A REST API sits under `/api` so a future iOS or Android client can reuse the
+exact same backend:
+
+```
+GET /api/leagues
+GET /api/matches?league=eredivisie&date=2026-12-13
+GET /api/matches?window=7
+GET /api/matches/{league}/{id}
+GET /api/predictions?window=7&sort=confidence&league=premier-league
+GET /api/predictions/{league}/{id}
+GET /api/standings?league=la-liga
+GET /api/news?league=serie-a&limit=30
+GET /api/track-record?window=180
+```
+
+---
+
+## Data sources
+
+All free, all keyless. Verified end to end by `npm run probe`.
+
+| Source | Used for | Notes |
+|---|---|---|
+| **ESPN site API** | Fixtures, live scores, standings, crests, bookmaker moneylines, H2H, form | Unofficial and undocumented. Every response is Zod-checked and each widget degrades on its own. Requires a browser `User-Agent` or it returns 403. |
+| **football-data.co.uk** | Training data: 3+ seasons per league with shots, cards, closing odds and xG | Static CSVs. This is what the model is fitted on and graded against. |
+| **Google News RSS** | Widens the news feed to every indexed publisher | UK edition on purpose — a US edition returns gridiron for "football". |
+| **Publisher RSS** | BBC Sport, Sky Sports, MARCA, 90min, Football365, NU.nl, VoetbalPrimeur | Read politely, cached 15 minutes. |
+| **ClubElo** | Optional cross-check on team strength | Plain HTTP and frequently unreachable, so the model never depends on it — we compute our own Elo from match history instead. |
+
+> ⚠️ ESPN's API is unofficial and can change shape without notice. Everything it
+> returns goes through `lib/providers/espn.ts`, which is the only file that
+> knows about it. Swapping it out requires touching no component.
+
+Run the probe before trusting a deploy:
+
+```bash
+npm run probe
+```
+
+It hits every source once, prints a sample of what came back, and exits
+non-zero if anything the app genuinely needs has broken.
+
+---
+
+## The model
+
+Explainable by construction. Every number on a match page is read off **one**
+scoreline distribution, so they can never contradict each other.
+
+**1 · Goals model** — Dixon-Coles per league. Each club gets an attack and a
+defence strength; the league gets a home advantage; `rho` corrects the fact
+that 0-0 and 1-1 happen more often than independent Poisson expects. Fitted by
+weighted multiplicative scaling (the exact coordinate-wise MLE step for a
+log-link Poisson model), so a cold fit takes about a second — no training job.
+Older matches count less, and thin-sample clubs are pulled towards the league
+average.
+
+**2 · Context** — Elo strength, recent form, home/away record, head to head,
+rest days and table position each shift the expected-goals gap between the two
+sides. H2H is deliberately small: squads turn over and ten meetings is a tiny
+sample.
+
+**3 · Market** — where a bookmaker price exists, the margin is stripped and the
+result is pooled with ours in log-odds space.
+
+**4 · Explanation** — each factor's weight is measured by **ablation**: the
+model is recomputed with that one input removed and the difference is reported.
+The bars in "Why this prediction" are real contributions, not labels.
+
+### Honest accuracy
+
+```bash
+npm run backtest -- --seasons 4 --from 2025-09-01
+```
+
+Walk-forward: for every finished match the model is refitted on results that
+completed *before* that kickoff, then asked to predict it cold. Nothing from
+the future ever reaches a forecast.
+
+Most recent full run — 2,688 matches, six leagues:
+
+| | MatchMetricz | Bookmaker favourite |
+|---|---|---|
+| 1X2 correct | **52.5 %** | 53.5 % |
+| Brier score | 0.5849 | 0.5825 |
+| Log loss | 0.9824 | — |
+| Always pick the home side | 43.5 % | |
+
+The closing market is the sharper forecaster, and the app says so on the
+`/track-record` page. A public model cannot see team news or money flow. What
+it offers instead is a stated reason for every number and a calibration curve
+you can check.
+
+The `/track-record` page recomputes this live every six hours — the figures are
+never typed in.
+
+### Tuning
+
+```bash
+npx tsx scripts/tune.ts --from 2025-09-01
+```
+
+Sweeps the decay, shrinkage, Elo and blend weights against the backtest and
+prints the best. The winning values live in `lib/model/blend.ts`,
+`lib/model/dixon-coles.ts` and `lib/model/elo.ts`.
+
+---
+
+## Adding a league
+
+One file. Add a row to `LEAGUES` in `lib/config/leagues.ts`:
+
+```ts
+{
+  id: 'primeira-liga',
+  name: 'Primeira Liga',
+  shortName: 'Primeira Liga',
+  country: 'Portugal',
+  espn: 'por.1',               // ESPN slug
+  csvDivision: 'P1',           // football-data.co.uk code, or null
+  newsQuery: 'Primeira Liga football',
+  teams: 18,
+  accent: '#16A34A',
+}
+```
+
+Then add the `LeagueId` to the union in `lib/types.ts` and run `npm run probe`.
+Nothing else in the app hardcodes a league.
+
+If a competition has no CSV history (`csvDivision: null`, as with the Champions
+League), the model falls back to cross-league Elo plus each club's domestic
+attack/defence fit, and that competition is excluded from the published
+accuracy figures — we cannot grade it honestly.
+
+---
+
+## Testing
+
+```bash
+npm test             # 39 tests
+OFFLINE=1 npm test   # skips the live source checks
+```
+
+`tests/names-coverage.test.ts` talks to the live sources on purpose: it checks
+every club in every league reconciles between ESPN and football-data.co.uk. A
+club falling through the alias table is modelled as an average team without
+anything failing loudly, so this test is the guard against that.
+
+---
+
+## Deploying
+
+GitHub → Vercel. No environment variables are required.
+
+```bash
+git push                       # then import the repo at vercel.com/new
+```
+
+`vercel.json` registers one cron job (`/api/cron/warm`, every 6 hours) which
+pre-builds the model fits and the track record so no visitor pays for a cold
+fit. Set `CRON_SECRET` in the project to lock that endpoint down.
+
+Caching strategy, all on the free tier:
+
+| Data | Fresh for |
+|---|---|
+| Live scoreboard | 45 s |
+| Fixtures, standings | 5–60 min |
+| News | 15 min |
+| Model fits, Elo, track record | 6 h |
+| Historical CSVs (finished seasons) | 7 days |
+
+---
+
+## Payments
+
+The `/premium` page is the real subscription flow with the payment provider
+left unplugged. `/api/billing/checkout` answers `503 BILLING_NOT_CONNECTED`;
+**no card field exists anywhere in this app and nothing can be charged.**
+
+To connect it, set `STRIPE_SECRET_KEY`, `STRIPE_PRICE_MONTHLY` and
+`STRIPE_PRICE_YEARLY`, then implement the session creation in
+`app/api/billing/checkout/route.ts`. The catalogue, the status endpoint and the
+UI already have the right shapes.
+
+A subscription would never change a prediction — paywalling the numbers would
+make the published track record meaningless.
+
+---
+
+## Responsible use
+
+MatchMetricz publishes statistical estimates, **not betting advice**. A
+probability is not a prediction of what will happen, and the model is beaten by
+the closing market more often than it beats it.
+
+**18+.** Gambling can be addictive. Help is free and confidential:
+[Loket Kansspel](https://www.loketkansspel.nl) / 0800-2000 (Netherlands),
+[BeGambleAware](https://www.begambleaware.org) (UK).
+
+---
+
+## Project layout
+
+```
+app/
+  (app)/              pages, inside the sidebar + tab-bar shell
+  api/                our REST surface
+lib/
+  config/leagues.ts   the only place a league is defined
+  providers/          one adapter per source, behind our own types
+    espn.ts           fixtures, scores, standings, odds, H2H, news
+    history.ts        football-data.co.uk CSVs (training data)
+    news.ts           RSS aggregation and de-duplication
+    clubelo.ts        optional Elo cross-check
+    names.ts          team identity across sources
+    http.ts           the single door: cache, throttle, timeout, fail-soft
+  model/
+    poisson.ts        scoreline mathematics
+    dixon-coles.ts    the fitter
+    elo.ts            our own ratings, computed from history
+    features.ts       form, H2H, venue splits, rest, table — all `before` a date
+    blend.ts          combination + ablation-measured explanations
+    engine.ts         the one place a prediction is produced
+    backtest.ts       walk-forward evaluation
+    track-record.ts   what the public page reports
+  ai/coach.ts         AICoachProvider seam
+components/           presentational only; no data fetching
+scripts/
+  probe-sources.ts    health check for every source
+  backtest.ts         printed metrics per league
+  tune.ts             weight sweep
+```
