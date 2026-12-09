@@ -44,16 +44,70 @@ export interface FitOptions {
    *  Heavy on purpose: a promoted side with six games played should not be
    *  modelled as a juggernaut because it beat two poor teams. */
   prior?: number;
+  /** How much of a side's "goals" are taken from its shots on target instead
+   *  of the goals it actually scored, 0..1.
+   *
+   *  MEASURED AND LEFT OFF. `npm run sweep:shots` walks this forward over
+   *  three windows (n = 4,751 / 6,603 / 3,936). Every setting lands inside
+   *  ±0.2pp of accuracy and ±0.001 of log loss — well inside the ~0.7pp
+   *  standard error on a sample that size. Shots on target are a cleaner
+   *  signal per match, but with a two-and-a-half-year half-life the fit
+   *  already has enough matches that the extra smoothing buys nothing.
+   *  The dial stays so the result can be re-checked, not re-argued.
+   *
+   *  Goals are a tiny sample per match and swing on finishing luck; shots on
+   *  target are three times as frequent and carry more of what a team
+   *  repeatedly does. Converting them at the league's own goals-per-shot rate
+   *  puts them on the same scale as goals, so the fitted strengths stay
+   *  interpretable. Whether it actually helps is a backtest question, which is
+   *  why it is a dial and not a decision. */
+  shotWeight?: number;
   asOf?: Date;
 }
 
 /** Fit hyper-parameters. Tuned by `scripts/tune.ts` against the walk-forward
  *  backtest; `setFitDefaults` exists only for that sweep. */
-export const FIT_DEFAULTS = { decay: 0.0008, iterations: 60, prior: 26 };
+export const FIT_DEFAULTS = { decay: 0.0008, iterations: 60, prior: 26, shotWeight: 0 };
 export function setFitDefaults(overrides: Partial<typeof FIT_DEFAULTS>) {
   Object.assign(FIT_DEFAULTS, overrides);
 }
 const DEFAULTS = FIT_DEFAULTS;
+
+/** Per-match goal-equivalents.
+ *
+ *  Shots on target are converted at the league's own goals-per-shot-on-target
+ *  rate, computed from this very sample, so the result sits on the goal scale
+ *  and the fitted strengths keep their meaning. A match without shot data
+ *  falls back to its actual goals rather than being dropped. */
+function goalEquivalents(
+  matches: HistoricalMatch[],
+  weights: number[],
+  shotWeight: number,
+): { home: number; away: number }[] {
+  const plain = matches.map((m) => ({ home: m.homeGoals, away: m.awayGoals }));
+  if (shotWeight <= 0) return plain;
+
+  let goals = 0;
+  let onTarget = 0;
+  for (let i = 0; i < matches.length; i += 1) {
+    const m = matches[i];
+    const w = weights[i];
+    if (w <= 1e-6 || m.homeShotsOnTarget === undefined || m.awayShotsOnTarget === undefined) continue;
+    goals += w * (m.homeGoals + m.awayGoals);
+    onTarget += w * (m.homeShotsOnTarget + m.awayShotsOnTarget);
+  }
+  if (onTarget <= 0) return plain;
+  const conversion = goals / onTarget;
+
+  const blendWeight = Math.min(1, Math.max(0, shotWeight));
+  return matches.map((m, i) => {
+    if (m.homeShotsOnTarget === undefined || m.awayShotsOnTarget === undefined) return plain[i];
+    return {
+      home: (1 - blendWeight) * m.homeGoals + blendWeight * m.homeShotsOnTarget * conversion,
+      away: (1 - blendWeight) * m.awayGoals + blendWeight * m.awayShotsOnTarget * conversion,
+    };
+  });
+}
 
 function decayWeight(date: string, asOf: number, decay: number): number {
   const days = (asOf - new Date(date).getTime()) / 86_400_000;
@@ -121,13 +175,14 @@ export function fitLeague(
   matches: HistoricalMatch[],
   options: FitOptions = {},
 ): LeagueFit {
-  const { decay, iterations, prior } = { ...DEFAULTS, ...options };
+  const { decay, iterations, prior, shotWeight } = { ...DEFAULTS, ...options };
   const asOf = (options.asOf ?? new Date()).getTime();
 
   const usable = matches.filter(
     (m) => m.homeTeam && m.awayTeam && Number.isFinite(m.homeGoals) && Number.isFinite(m.awayGoals),
   );
   const weights = usable.map((m) => decayWeight(m.date, asOf, decay));
+  const attacked = goalEquivalents(usable, weights, shotWeight);
 
   const teamIds = [...new Set(usable.flatMap((m) => [m.homeTeam, m.awayTeam]))];
   const strengths = new Map<string, TeamStrength>(
@@ -143,10 +198,11 @@ export function fitLeague(
     const m = usable[i];
     const w = weights[i];
     if (w <= 1e-6) continue;
-    scored.set(m.homeTeam, (scored.get(m.homeTeam) ?? 0) + w * m.homeGoals);
-    scored.set(m.awayTeam, (scored.get(m.awayTeam) ?? 0) + w * m.awayGoals);
-    conceded.set(m.homeTeam, (conceded.get(m.homeTeam) ?? 0) + w * m.awayGoals);
-    conceded.set(m.awayTeam, (conceded.get(m.awayTeam) ?? 0) + w * m.homeGoals);
+    const eq = attacked[i];
+    scored.set(m.homeTeam, (scored.get(m.homeTeam) ?? 0) + w * eq.home);
+    scored.set(m.awayTeam, (scored.get(m.awayTeam) ?? 0) + w * eq.away);
+    conceded.set(m.homeTeam, (conceded.get(m.homeTeam) ?? 0) + w * eq.away);
+    conceded.set(m.awayTeam, (conceded.get(m.awayTeam) ?? 0) + w * eq.home);
     const home = strengths.get(m.homeTeam)!;
     const away = strengths.get(m.awayTeam)!;
     home.matches += 1;
@@ -154,7 +210,7 @@ export function fitLeague(
     home.weight += w;
     away.weight += w;
     weightTotal += 2 * w;
-    goalTotal += w * (m.homeGoals + m.awayGoals);
+    goalTotal += w * (attacked[i].home + attacked[i].away);
   }
 
   const baseline = weightTotal > 0 ? goalTotal / weightTotal : 1.4;
@@ -225,7 +281,7 @@ export function fitLeague(
       const m = usable[i];
       const w = weights[i];
       if (w <= 1e-6) continue;
-      homeGoals += w * m.homeGoals;
+      homeGoals += w * attacked[i].home;
       expected += w * strengths.get(m.homeTeam)!.attack * strengths.get(m.awayTeam)!.defence;
     }
     homeAdvantage = clamp(homeGoals / Math.max(1e-6, expected), 0.9, 1.9);

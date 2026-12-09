@@ -85,6 +85,14 @@ export function parseSeasonCsv(csv: string, leagueId: LeagueId): HistoricalMatch
   const iAg = index('FTAG');
   const iHxg = index('HxG');
   const iAxg = index('AxG');
+  const iHs = index('HS');
+  const iAs = index('AS');
+  const iHst = index('HST');
+  const iAst = index('AST');
+  const iHc = index('HC');
+  const iAc = index('AC');
+  const iHr = index('HR');
+  const iAr = index('AR');
   // Prefer the market average, fall back to Bet365, then to the max.
   const oddsHome = [index('AvgH'), index('B365H'), index('MaxH')].filter((i) => i >= 0);
   const oddsDraw = [index('AvgD'), index('B365D'), index('MaxD')].filter((i) => i >= 0);
@@ -118,6 +126,14 @@ export function parseSeasonCsv(csv: string, leagueId: LeagueId): HistoricalMatch
       awayGoals,
       homeXg: iHxg >= 0 ? num(row[iHxg]) : undefined,
       awayXg: iAxg >= 0 ? num(row[iAxg]) : undefined,
+      homeShots: iHs >= 0 ? num(row[iHs]) : undefined,
+      awayShots: iAs >= 0 ? num(row[iAs]) : undefined,
+      homeShotsOnTarget: iHst >= 0 ? num(row[iHst]) : undefined,
+      awayShotsOnTarget: iAst >= 0 ? num(row[iAst]) : undefined,
+      homeCorners: iHc >= 0 ? num(row[iHc]) : undefined,
+      awayCorners: iAc >= 0 ? num(row[iAc]) : undefined,
+      homeRed: iHr >= 0 ? num(row[iHr]) : undefined,
+      awayRed: iAr >= 0 ? num(row[iAr]) : undefined,
       oddsHome: first(row, oddsHome),
       oddsDraw: first(row, oddsDraw),
       oddsAway: first(row, oddsAway),

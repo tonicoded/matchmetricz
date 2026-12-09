@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Match, Prediction } from '@/lib/types';
 import { league } from '@/lib/config/leagues';
-import { Crest, pct } from './ui';
+import { Crest, pct, shownProbabilities } from './ui';
 import { KickoffTime, matchHref } from './MatchCard';
 import { IconArrow } from './icons';
 
@@ -59,7 +59,8 @@ function Contender({
 function FeaturedPanel({ featured }: { featured: FeaturedFixture }) {
   const { match, prediction } = featured;
   const config = league(match.leagueId);
-  const call = callOf(prediction.probabilities);
+  const probabilities = shownProbabilities(prediction);
+  const call = callOf(probabilities);
   const live = match.state === 'live';
 
   return (
@@ -90,7 +91,7 @@ function FeaturedPanel({ featured }: { featured: FeaturedFixture }) {
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 sm:gap-4">
         <Contender
           team={match.home}
-          value={prediction.probabilities.home}
+          value={probabilities.home}
           leading={call === 'home'}
         />
 
@@ -102,13 +103,13 @@ function FeaturedPanel({ featured }: { featured: FeaturedFixture }) {
               call === 'draw' ? 'text-neon' : 'text-muted'
             }`}
           >
-            {pct(prediction.probabilities.draw)}
+            {pct(probabilities.draw)}
           </span>
         </div>
 
         <Contender
           team={match.away}
-          value={prediction.probabilities.away}
+          value={probabilities.away}
           leading={call === 'away'}
         />
       </div>

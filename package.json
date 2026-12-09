@@ -10,7 +10,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "probe": "tsx scripts/probe-sources.ts",
-    "backtest": "tsx scripts/backtest.ts"
+    "backtest": "tsx scripts/backtest.ts",
+    "sweep:shots": "tsx scripts/sweep-shots.ts",
+    "sweep:market": "tsx scripts/sweep-market.ts",
+    "probe:reds": "tsx scripts/probe-reds.ts",
+    "demo:live": "tsx scripts/demo-live.ts"
   },
   "dependencies": {
     "lucide-react": "^1.89.0",

@@ -277,3 +277,100 @@ export function RingLegend({
     </dl>
   );
 }
+
+/** The in-play panel.
+ *
+ *  Shown only while a match is being played. The headline figure is the model
+ *  conditioned on the score and the clock; the arrow beside it is how far that
+ *  has moved from the call made before kick-off, which is the number the
+ *  track record grades. */
+export function LivePanel({
+  prediction,
+  homeName,
+  awayName,
+}: {
+  prediction: Prediction;
+  homeName: string;
+  awayName: string;
+}) {
+  const live = prediction.live;
+  if (!live) return null;
+
+  const rows = [
+    { key: 'home', label: homeName, value: live.probabilities.home, swing: live.swing.home },
+    { key: 'draw', label: 'Draw', value: live.probabilities.draw, swing: live.swing.draw },
+    { key: 'away', label: awayName, value: live.probabilities.away, swing: live.swing.away },
+  ];
+  const leader = rows.reduce((a, b) => (b.value > a.value ? b : a));
+  const reds = live.redCards.home + live.redCards.away;
+
+  return (
+    <div className="px-5 pb-5 pt-4">
+      <div className="flex flex-col items-center gap-6 sm:flex-row sm:gap-7">
+        <ProbabilityRing
+          probabilities={live.probabilities}
+          homeName={homeName}
+          awayName={awayName}
+        />
+
+        <dl className="flex min-w-0 flex-1 flex-col gap-2.5">
+          {rows.map((row) => {
+            const leading = row.key === leader.key;
+            const moved = Math.abs(row.swing) >= 0.005;
+            return (
+              <div key={row.key} className="flex items-center gap-2.5">
+                <span
+                  aria-hidden
+                  className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
+                  style={{
+                    background: leading ? 'var(--neon)' : 'rgba(255,255,255,0.18)',
+                  }}
+                />
+                <dt className="min-w-0 flex-1 truncate text-[13px] font-medium text-silver">
+                  {row.label}
+                </dt>
+                <dd className="shrink-0 text-[14px] font-semibold tabular text-chalk">
+                  {pct(row.value, 1)}
+                </dd>
+                <dd
+                  className={`w-[62px] shrink-0 text-right text-[11.5px] tabular ${
+                    !moved ? 'text-faint' : row.swing > 0 ? 'text-neon' : 'text-loss'
+                  }`}
+                  title="Movement since kick-off"
+                >
+                  {moved ? `${row.swing > 0 ? '+' : ''}${(row.swing * 100).toFixed(1)}` : '—'}
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
+      </div>
+
+      <div className="mt-5 grid grid-cols-3 gap-3 border-t border-line pt-4">
+        <div className="min-w-0">
+          <p className="eyebrow truncate !text-[10px]">Minutes left</p>
+          <p className="mt-1 tabular text-[14.5px] font-semibold text-chalk">{live.minutesLeft}</p>
+        </div>
+        <div className="min-w-0">
+          <p className="eyebrow truncate !text-[10px]">Expected final</p>
+          <p className="mt-1 tabular text-[14.5px] font-semibold text-chalk">
+            {live.expectedFinal.home.toFixed(1)}&ndash;{live.expectedFinal.away.toFixed(1)}
+          </p>
+        </div>
+        <div className="min-w-0">
+          <p className="eyebrow truncate !text-[10px]">Goals still expected</p>
+          <p className="mt-1 tabular text-[14.5px] font-semibold text-chalk">
+            {(live.remainingGoals.home + live.remainingGoals.away).toFixed(2)}
+          </p>
+        </div>
+      </div>
+
+      <p className="mt-3.5 text-[11.5px] leading-relaxed text-faint">
+        Conditioned on the score and the clock, not refitted — the remaining goals are the same
+        model&rsquo;s rates over the minutes that are left.
+        {reds > 0 && ' A dismissal is priced in: ten men score 0.70× and concede 1.30× as often.'}{' '}
+        The figures the track record grades are the pre-match ones, above.
+      </p>
+    </div>
+  );
+}

@@ -55,8 +55,8 @@ All free, all keyless. Verified end to end by `npm run probe`.
 
 | Source | Used for | Notes |
 |---|---|---|
-| **ESPN site API** | Fixtures, live scores, standings, crests, bookmaker moneylines, H2H, form | Unofficial and undocumented. Every response is Zod-checked and each widget degrades on its own. Requires a browser `User-Agent` or it returns 403. |
-| **football-data.co.uk** | Training data: 3+ seasons per league with shots, cards, closing odds and xG | Static CSVs. This is what the model is fitted on and graded against. |
+| **ESPN site API** | Fixtures, live scores and clock, red cards, starting elevens, standings, crests, bookmaker moneylines, H2H, form | Unofficial and undocumented. Every response is Zod-checked and each widget degrades on its own. Requires a browser `User-Agent` or it returns 403. Team sheets appear about an hour before kick-off. |
+| **football-data.co.uk** | Training data: 3+ seasons per league with shots, shots on target, corners, cards and closing odds | Static CSVs. This is what the model is fitted on and graded against. It does **not** carry xG in any league or season we read, despite the documented `HxG`/`AxG` columns — the parser fills them if they ever appear. |
 | **Google News RSS** | Widens the news feed to every indexed publisher | UK edition on purpose — a US edition returns gridiron for "football". |
 | **Publisher RSS** | BBC Sport, Sky Sports, MARCA, 90min, Football365, NU.nl, VoetbalPrimeur | Read politely, cached 15 minutes. |
 | **ClubElo** | Optional cross-check on team strength | Plain HTTP and frequently unreachable, so the model never depends on it — we compute our own Elo from match history instead. |
@@ -100,6 +100,52 @@ result is pooled with ours in log-odds space.
 **4 · Explanation** — each factor's weight is measured by **ablation**: the
 model is recomputed with that one input removed and the difference is reported.
 The bars in "Why this prediction" are real contributions, not labels.
+
+**5 · In play** — once a match kicks off, `lib/model/inplay.ts` conditions on
+the score and the clock. Nothing is refitted: the goals still to come are
+Poisson at the same rates over the minutes that are left, and the final score
+is the current score plus that. The Dixon-Coles low-score correction is
+deliberately *not* applied in play, because it was fitted on whole matches.
+
+A dismissal is priced in from our own data: over 1,047 one-sided red cards in
+the training set, a side reduced to ten scores **0.70x** and concedes
+**1.30x** as often (`npm run probe:reds`). That is a whole-match average, so
+it mixes the card's effect with the fact that a struggling side is likelier to
+be sent off; we apply it only to the remaining minutes, which is the
+conservative reading.
+
+There is no backtest figure for this and there should not be. A model told it
+is 2-0 up with ten minutes left is not being clever, it is being told the
+answer. `npm run demo:live` walks a real fixture through a match so the
+arithmetic can be read:
+
+```
+state                   home    draw    away   left  exp. final
+15', 0-0                36.0%   28.2%   35.8%    79  1.16-1.16
+15', 1-0                64.2%   21.0%   14.8%    79  2.16-1.16
+45', 0-1                 9.3%   21.9%   68.8%    49  0.72-1.72
+70', 1-1                22.2%   55.8%   22.1%    24  1.35-1.35
+70', 1-1, home red      14.7%   55.2%   30.1%    24  1.25-1.46
+90', 2-1                94.6%    5.2%    0.2%     4  2.06-1.06
+```
+
+The pre-match probabilities are kept alongside and are what the track record
+grades — conditioning on the score would make the published accuracy
+meaningless.
+
+### What was measured and left out
+
+Two honest negatives, both re-runnable:
+
+| Idea | Verdict |
+|---|---|
+| Fit strengths on **shots on target** instead of goals (`npm run sweep:shots`) | **No effect.** Walked forward over three windows (n = 4,751 / 6,603 / 3,936), every weight lands within ±0.2pp accuracy and ±0.001 log loss — inside the ~0.7pp standard error. Goals are noisy per match, but a two-and-a-half-year half-life already supplies enough of them. |
+| Weight the **market** more heavily (`npm run sweep:market`) | **Improves the number, by deleting the model.** Accuracy climbs monotonically to 53.65% at weight 1.0 — which is exactly the closing-odds baseline, because at 1.0 the prediction *is* the bookmaker's. The backtest also uses *closing* odds, which are sharper than the price ESPN gives us hours ahead, so that gain is not available at prediction time anyway. |
+
+**Starting elevens** are fetched and shown but do not move the probability.
+Pricing an absence needs a history of who started which match to test against,
+and no free source carries one far enough back. The panel says so rather than
+inventing a coefficient.
 
 ### Honest accuracy
 
@@ -171,7 +217,7 @@ accuracy figures — we cannot grade it honestly.
 ## Testing
 
 ```bash
-npm test             # 51 tests
+npm test             # 59 tests
 OFFLINE=1 npm test   # skips the live source checks
 ```
 
@@ -254,6 +300,7 @@ lib/
     poisson.ts        scoreline mathematics
     dixon-coles.ts    the fitter
     elo.ts            our own ratings, computed from history
+    inplay.ts         conditioning on the score and the clock
     features.ts       form, H2H, venue splits, rest, table — all `before` a date
     blend.ts          combination + ablation-measured explanations
     engine.ts         the one place a prediction is produced
@@ -265,4 +312,8 @@ scripts/
   probe-sources.ts    health check for every source
   backtest.ts         printed metrics per league
   tune.ts             weight sweep
+  sweep-shots.ts      shots-on-target experiment (negative result)
+  sweep-market.ts     market-weight experiment (negative result)
+  probe-reds.ts       where the red-card multipliers come from
+  demo-live.ts        walks a fixture through the in-play model
 ```

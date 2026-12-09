@@ -4,6 +4,7 @@ import { NEWS_SOURCES } from '@/lib/providers/news';
 import { BLEND, MODEL_VERSION } from '@/lib/model/blend';
 import { FIT_DEFAULTS } from '@/lib/model/dixon-coles';
 import { ELO_DEFAULTS } from '@/lib/model/elo';
+import { RED_CARD } from '@/lib/model/inplay';
 
 export const revalidate = 86400;
 
@@ -16,15 +17,15 @@ const SOURCES = [
   {
     name: 'ESPN site API',
     url: 'https://site.api.espn.com',
-    used: 'Fixtures, live scores, league tables, club crests, bookmaker moneylines, head-to-head and recent form.',
+    used: 'Fixtures, live scores with the match clock and red cards, starting elevens, league tables, club crests, bookmaker moneylines, head-to-head and recent form. Team sheets appear about an hour before kick-off.',
     terms: 'Public but undocumented. It can change shape without notice, which is why every response is schema-checked and every widget degrades on its own.',
     critical: true,
   },
   {
     name: 'football-data.co.uk',
     url: 'https://www.football-data.co.uk',
-    used: 'The training set: several seasons of results per league with shots, cards, closing odds and expected goals. This is what the model is fitted on and graded against.',
-    terms: 'Free, static CSV files, no key. Downloaded through our server and cached, never from your browser.',
+    used: 'The training set: several seasons of results per league with shots, shots on target, corners, cards and closing odds. This is what the model is fitted on and graded against, and where the red-card multipliers come from.',
+    terms: 'Free, static CSV files, no key. Downloaded through our server and cached, never from your browser. It carries no expected-goals column in any league or season we read, so the model does not use xG.',
     critical: true,
   },
   {
@@ -116,9 +117,33 @@ export default function AboutDataPage() {
             />
             <Step
               n={5}
+              title="Once it kicks off, the score takes over"
+              body={`A match in progress is no longer a forecast, it is arithmetic: the goals still to come are the same rates over the minutes that are left, added to the score so far. Nothing is refitted. A dismissal is priced in from our own training data — over 1,047 one-sided red cards, a side down to ten scores ${RED_CARD.scoring.toFixed(2)}× and concedes ${RED_CARD.conceding.toFixed(2)}× as often. The pre-match call is kept beside it, because that is the one the track record grades.`}
+            />
+            <Step
+              n={6}
               title="Graded by replaying the season"
               body="For each finished match the model is refitted on results from before that kickoff and asked to predict it cold. That is what the Track record page reports — accuracy, Brier score, log loss and a calibration curve, against the bookmaker-favourite baseline."
             />
+          </div>
+
+          <div className="border-t border-line px-4 py-4 sm:px-5">
+            <p className="mb-2.5 eyebrow">Measured and left out</p>
+            <p className="text-[12.5px] leading-relaxed text-muted">
+              Two things were tried and dropped, which is worth saying out loud. Fitting the
+              strengths on <span className="text-silver">shots on target</span> instead of goals
+              moved accuracy by less than a fifth of a percentage point across three walk-forward
+              windows — inside the margin of error, so it is off. Weighting the{' '}
+              <span className="text-silver">market</span> more heavily does raise the score, but
+              only by converging on the bookmaker&rsquo;s own number, and the backtest&rsquo;s
+              closing odds are sharper than the price we can see hours before kick-off.
+            </p>
+            <p className="mt-2.5 text-[12.5px] leading-relaxed text-muted">
+              <span className="text-silver">Starting elevens</span> are fetched and shown on every
+              match page, but they do not move the probability. Pricing an absence needs a record
+              of who started which match to test against, and no free source carries one far
+              enough back.
+            </p>
           </div>
 
           <div className="border-t border-line px-4 py-4 sm:px-5">

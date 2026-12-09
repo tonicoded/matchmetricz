@@ -36,6 +36,12 @@ export interface Match {
   state: MatchState;
   /** Minute for live matches, e.g. "63'" or "HT". */
   clock?: string;
+  /** Elapsed minutes as a number, for the in-play model. */
+  minute?: number;
+  /** Period: 1 first half, 2 second half, 3+ extra time. */
+  period?: number;
+  /** Dismissals so far, which change both sides' scoring rates sharply. */
+  redCards?: { home: number; away: number };
   statusDetail?: string;
   venue?: string;
   home: Team;
@@ -136,7 +142,51 @@ export interface Prediction {
   market?: MarketOdds;
   /** Difference between our probability and the market's, per outcome. */
   edge?: { home: number; draw: number; away: number };
+  /** Present only while a match is being played. The probabilities above stay
+   *  the pre-match call — that is what the track record grades — and this is
+   *  the same model conditioned on the score and the clock. */
+  live?: LivePrediction;
   modelVersion: string;
+}
+
+export interface LivePrediction {
+  minute: number;
+  minutesLeft: number;
+  score: MatchScore;
+  redCards: { home: number; away: number };
+  probabilities: { home: number; draw: number; away: number };
+  /** Expected final score, goals already scored included. */
+  expectedFinal: { home: number; away: number };
+  /** Goals still to come, on current rates. */
+  remainingGoals: { home: number; away: number };
+  topScorelines: Scoreline[];
+  /** Movement in each outcome since kick-off, in probability points. */
+  swing: { home: number; draw: number; away: number };
+}
+
+export interface LineupPlayer {
+  id?: string;
+  name: string;
+  jersey?: string;
+  /** Position abbreviation as the source gives it: G, D, M, F. */
+  position?: string;
+  starter: boolean;
+  subbedIn?: boolean;
+  subbedOut?: boolean;
+}
+
+export interface TeamLineup {
+  teamId: string;
+  formation?: string;
+  starters: LineupPlayer[];
+  bench: LineupPlayer[];
+}
+
+export interface Lineups {
+  home?: TeamLineup;
+  away?: TeamLineup;
+  /** ESPN publishes these roughly an hour before kick-off. */
+  confirmed: boolean;
 }
 
 export interface NewsItem {
@@ -187,8 +237,21 @@ export interface HistoricalMatch {
   awayTeam: string;
   homeGoals: number;
   awayGoals: number;
+  /** football-data.co.uk documents HxG/AxG but ships neither, in any league
+   *  or season we read — the columns are simply absent. Kept because the
+   *  parser fills them the moment they appear. */
   homeXg?: number;
   awayXg?: number;
+  /** Shots and shots on target. Present in every season we use, and a far
+   *  less noisy signal of a side's strength than the goals themselves. */
+  homeShots?: number;
+  awayShots?: number;
+  homeShotsOnTarget?: number;
+  awayShotsOnTarget?: number;
+  homeCorners?: number;
+  awayCorners?: number;
+  homeRed?: number;
+  awayRed?: number;
   /** Closing odds, where the CSV carried them. */
   oddsHome?: number;
   oddsDraw?: number;

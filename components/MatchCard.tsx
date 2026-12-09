@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Match, Prediction } from '@/lib/types';
 import { league } from '@/lib/config/leagues';
-import { Crest, LiveDot, pct } from './ui';
+import { Crest, LiveDot, pct, shownProbabilities } from './ui';
 
 export function matchHref(match: Match) {
   return `/match/${match.leagueId}/${match.id}`;
@@ -99,8 +99,9 @@ export function MatchRow({ match, prediction }: { match: Match; prediction?: Pre
   const finished = match.state === 'post';
   const homeLost = finished && match.score ? match.score.home < match.score.away : false;
   const awayLost = finished && match.score ? match.score.away < match.score.home : false;
-  const showChances = Boolean(prediction) && !finished;
-  const call = prediction ? callOf(prediction.probabilities) : null;
+  const chances = prediction ? shownProbabilities(prediction) : null;
+  const showChances = Boolean(chances) && !finished;
+  const call = chances ? callOf(chances) : null;
 
   return (
     <Link
@@ -120,14 +121,14 @@ export function MatchRow({ match, prediction }: { match: Match; prediction?: Pre
           team={match.home}
           score={match.score?.home}
           dim={homeLost}
-          chance={showChances ? prediction!.probabilities.home : undefined}
+          chance={showChances ? chances!.home : undefined}
           favoured={call === 'home'}
         />
         <Side
           team={match.away}
           score={match.score?.away}
           dim={awayLost}
-          chance={showChances ? prediction!.probabilities.away : undefined}
+          chance={showChances ? chances!.away : undefined}
           favoured={call === 'away'}
         />
       </div>
@@ -136,7 +137,7 @@ export function MatchRow({ match, prediction }: { match: Match; prediction?: Pre
         <p className="mt-2 flex items-center justify-between gap-2 text-[11px]">
           <span className="truncate text-faint">
             Draw <span className={call === 'draw' ? 'font-semibold text-neon' : 'text-muted'}>
-              {pct(prediction!.probabilities.draw)}
+              {pct(chances!.draw)}
             </span>
           </span>
           <span className="shrink-0 text-faint">
@@ -154,7 +155,8 @@ export function MatchRow({ match, prediction }: { match: Match; prediction?: Pre
 /** The wider card used for the live strip and top predictions. */
 export function MatchTile({ match, prediction }: { match: Match; prediction?: Prediction }) {
   const config = league(match.leagueId);
-  const call = prediction ? callOf(prediction.probabilities) : null;
+  const chances = prediction ? shownProbabilities(prediction) : null;
+  const call = chances ? callOf(chances) : null;
   return (
     <Link
       href={matchHref(match)}
@@ -173,7 +175,7 @@ export function MatchTile({ match, prediction }: { match: Match; prediction?: Pr
             <span
               className={`stat text-[17px] ${call === 'home' ? 'text-neon' : 'text-faint'}`}
             >
-              {pct(prediction.probabilities.home)}
+              {pct(chances!.home)}
             </span>
           )}
         </div>
@@ -197,7 +199,7 @@ export function MatchTile({ match, prediction }: { match: Match; prediction?: Pr
             <span
               className={`stat text-[17px] ${call === 'away' ? 'text-neon' : 'text-faint'}`}
             >
-              {pct(prediction.probabilities.away)}
+              {pct(chances!.away)}
             </span>
           )}
         </div>
@@ -207,7 +209,7 @@ export function MatchTile({ match, prediction }: { match: Match; prediction?: Pr
         <p className="mt-3 border-t border-line pt-2.5 text-center text-[11px] text-faint">
           Draw{' '}
           <span className={call === 'draw' ? 'font-semibold text-neon' : 'text-muted'}>
-            {pct(prediction.probabilities.draw)}
+            {pct(chances!.draw)}
           </span>
         </p>
       )}
@@ -263,7 +265,7 @@ function SideCell({
  *  it — the winner was in there, but you had to decode it. */
 export function PredictionCard({ match, prediction }: { match: Match; prediction: Prediction }) {
   const config = league(match.leagueId);
-  const probabilities = prediction.probabilities;
+  const probabilities = shownProbabilities(prediction);
   const call = callOf(probabilities);
 
   const pick =

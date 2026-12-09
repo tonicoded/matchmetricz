@@ -5,7 +5,7 @@
  *  Swapping this file out must not require touching a single component. */
 
 import { z } from 'zod';
-import type { FormEntry, Match, MatchState, MarketOdds, NewsItem, StandingRow, Standings, Team } from '../types';
+import type { FormEntry, LineupPlayer, Lineups, Match, MatchState, MarketOdds, NewsItem, StandingRow, Standings, Team, TeamLineup } from '../types';
 import type { LeagueId } from '../types';
 import { requireLeague, leagueByEspn } from '../config/leagues';
 import { fetchJson, soft } from './http';
@@ -41,6 +41,7 @@ const StatusSchema = z
   .object({
     displayClock: z.string().optional(),
     clock: z.number().optional(),
+    period: z.number().optional(),
     type: z
       .object({
         state: z.string().optional(),
@@ -71,6 +72,9 @@ const EventSchema = z
             competitors: z.array(CompetitorSchema).optional(),
             status: StatusSchema.optional(),
             venue: z.object({ fullName: z.string().optional() }).passthrough().optional(),
+            // Goals and cards as they happen. Each entry is validated on its
+            // own below, so one odd play cannot reject the fixture.
+            details: z.array(z.unknown()).optional(),
             // A month payload carries `odds: [null]` for fixtures with no
             // price. Without the nullable this one field fails the whole
             // response and the day silently returns no fixtures at all.
@@ -79,6 +83,14 @@ const EventSchema = z
           .passthrough(),
       )
       .optional(),
+  })
+  .passthrough();
+
+/** One play in a live or finished match. */
+const PlaySchema = z
+  .object({
+    redCard: z.boolean().optional(),
+    team: z.object({ id: z.string().optional() }).passthrough().optional(),
   })
   .passthrough();
 
@@ -201,6 +213,22 @@ function toMatch(event: z.infer<typeof EventSchema>, leagueId: LeagueId): Match 
   if (!homeRaw || !awayRaw) return null;
 
   const state = toState(competition?.status);
+  const period = competition?.status?.period;
+  // ESPN counts seconds, and keeps counting through stoppage time.
+  const seconds = competition?.status?.clock;
+  const minute =
+    state === 'live' && typeof seconds === 'number' && seconds > 0
+      ? Math.round(seconds / 60)
+      : undefined;
+
+  const reds = { home: 0, away: 0 };
+  for (const raw of competition?.details ?? []) {
+    const play = PlaySchema.safeParse(raw);
+    if (!play.success || !play.data.redCard) continue;
+    const teamId = play.data.team?.id;
+    if (teamId && teamId === homeRaw.team?.id) reds.home += 1;
+    else if (teamId && teamId === awayRaw.team?.id) reds.away += 1;
+  }
   const home = toScore(homeRaw.score);
   const away = toScore(awayRaw.score);
   const hasScore = state !== 'pre' && home !== undefined && away !== undefined;
@@ -211,6 +239,9 @@ function toMatch(event: z.infer<typeof EventSchema>, leagueId: LeagueId): Match 
     kickoff: competition?.date ?? event.date,
     state,
     clock: state === 'live' ? competition?.status?.type?.shortDetail ?? competition?.status?.displayClock : undefined,
+    minute,
+    period,
+    redCards: reds.home || reds.away ? reds : undefined,
     statusDetail: competition?.status?.type?.detail ?? competition?.status?.type?.description,
     venue: competition?.venue?.fullName,
     home: toTeam(homeRaw.team),
@@ -383,9 +414,35 @@ export async function standings(leagueId: LeagueId): Promise<Standings | null> {
 
 /* ------------------------------------------------------------- match detail */
 
+const RosterSchema = z
+  .object({
+    homeAway: z.string().optional(),
+    formation: z.string().optional(),
+    team: TeamSchema.optional(),
+    roster: z
+      .array(
+        z
+          .object({
+            starter: z.boolean().optional(),
+            jersey: z.string().optional(),
+            subbedIn: z.boolean().optional(),
+            subbedOut: z.boolean().optional(),
+            athlete: z
+              .object({ id: z.string().optional(), displayName: z.string().optional() })
+              .passthrough()
+              .optional(),
+            position: z.object({ abbreviation: z.string().optional() }).passthrough().optional(),
+          })
+          .passthrough(),
+      )
+      .optional(),
+  })
+  .passthrough();
+
 const SummarySchema = z
   .object({
     header: z.record(z.unknown()).optional(),
+    rosters: z.array(z.unknown()).optional(),
     odds: z.array(z.record(z.unknown())).optional(),
     pickcenter: z.array(z.record(z.unknown())).optional(),
     lastFiveGames: z
@@ -410,10 +467,65 @@ const SummarySchema = z
 export interface MatchSummary {
   match: Match | null;
   odds?: MarketOdds;
+  lineups?: Lineups;
   h2h: { date: string; homeName: string; awayName: string; homeGoals: number; awayGoals: number }[];
   form: Record<string, FormEntry[]>;
   venue?: string;
   attendance?: number;
+}
+
+/** Starting elevens, where the source has published them.
+ *
+ *  ESPN carries a roster long before kick-off, but every player is flagged
+ *  `starter: false` until the team sheet is released. Eleven starters is the
+ *  signal that it is real; anything less and we say so rather than showing a
+ *  half-built side. */
+function parseLineups(blocks: unknown[] | undefined): Lineups | undefined {
+  if (!blocks?.length) return undefined;
+
+  const sides: { homeAway: string; lineup: TeamLineup }[] = [];
+  for (const raw of blocks) {
+    const parsed = RosterSchema.safeParse(raw);
+    if (!parsed.success) continue;
+    const side = parsed.data;
+    const teamId = toTeam(side.team).id;
+    if (!teamId) continue;
+
+    const players: LineupPlayer[] = [];
+    for (const entry of side.roster ?? []) {
+      const name = entry.athlete?.displayName;
+      if (!name) continue;
+      players.push({
+        id: entry.athlete?.id,
+        name,
+        jersey: entry.jersey,
+        position: entry.position?.abbreviation,
+        starter: entry.starter === true,
+        subbedIn: entry.subbedIn,
+        subbedOut: entry.subbedOut,
+      });
+    }
+
+    sides.push({
+      homeAway: side.homeAway ?? '',
+      lineup: {
+        teamId,
+        formation: side.formation,
+        starters: players.filter((p) => p.starter),
+        bench: players.filter((p) => !p.starter),
+      },
+    });
+  }
+
+  if (!sides.length) return undefined;
+  const home = sides.find((s) => s.homeAway === 'home')?.lineup ?? sides[0]?.lineup;
+  const away = sides.find((s) => s.homeAway === 'away')?.lineup ?? sides[1]?.lineup;
+
+  return {
+    home,
+    away,
+    confirmed: (home?.starters.length ?? 0) === 11 && (away?.starters.length ?? 0) === 11,
+  };
 }
 
 function parseLastFive(
@@ -501,6 +613,7 @@ export async function matchSummary(leagueId: LeagueId, eventId: string): Promise
   return {
     match: headerEvent?.success ? toMatch(headerEvent.data, leagueId) : null,
     odds: parseOdds(oddsBlock),
+    lineups: parseLineups(parsed.data.rosters),
     h2h: parseSeasonSeries(parsed.data.seasonseries),
     form: parseLastFive(parsed.data.lastFiveGames),
     venue: gameInfo?.venue?.fullName,

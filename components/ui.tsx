@@ -146,6 +146,18 @@ export function FormChips({ results, max = 5 }: { results: ('W' | 'D' | 'L')[]; 
   );
 }
 
+/** The probabilities to put in front of a reader.
+ *
+ *  Once a match is under way the pre-match number is history: it ignores the
+ *  score. The prediction keeps both, so every surface shows the live one when
+ *  there is one, and the status badge beside it says why it moved. */
+export function shownProbabilities(prediction: {
+  probabilities: { home: number; draw: number; away: number };
+  live?: { probabilities: { home: number; draw: number; away: number } };
+}) {
+  return prediction.live?.probabilities ?? prediction.probabilities;
+}
+
 export function pct(value: number, digits = 0): string {
   return `${(value * 100).toFixed(digits)}%`;
 }

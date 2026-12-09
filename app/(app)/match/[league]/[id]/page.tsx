@@ -3,10 +3,11 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Card, CardHeader, Crest, Empty, FormChips, LiveDot, PageHeader, SkeletonRows, pct } from '@/components/ui';
 import { KickoffTime } from '@/components/MatchCard';
-import { MarketCompare, ProbabilityRing, RingLegend } from '@/components/Probability';
+import { LivePanel, MarketCompare, ProbabilityRing, RingLegend } from '@/components/Probability';
 import { WhyPanel } from '@/components/WhyPanel';
 import { ExpectedGoals, GoalMarkets, Scorelines } from '@/components/Scorelines';
 import { NewsRow } from '@/components/NewsList';
+import { LineupsPanel } from '@/components/Lineups';
 import { IconClock } from '@/components/icons';
 import { isLeagueId, league as leagueConfig } from '@/lib/config/leagues';
 import { soft } from '@/lib/providers/http';
@@ -85,6 +86,7 @@ async function loadMatch(leagueId: LeagueId, id: string) {
       away: venueSplit(context.matches, match.away.id, 'away', kickoff),
     },
     venue: summary.venue ?? match.venue,
+    lineups: summary.lineups,
   };
 }
 
@@ -113,7 +115,7 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
   const data = await loadMatch(leagueId, id);
   if (!data) notFound();
 
-  const { match, prediction, h2h, espnH2h, form, splits, venue } = data;
+  const { match, prediction, h2h, espnH2h, form, splits, venue, lineups } = data;
   const config = leagueConfig(leagueId);
 
   return (
@@ -122,8 +124,22 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
+          {prediction.live && (
+            <Card className="border-neon/25">
+              <CardHeader
+                title="Live right now"
+                meta={<LiveDot label={match.clock ?? `${prediction.live.minute}'`} />}
+              />
+              <LivePanel
+                prediction={prediction}
+                homeName={match.home.shortName}
+                awayName={match.away.shortName}
+              />
+            </Card>
+          )}
+
           <Card>
-            <CardHeader title="The prediction" />
+            <CardHeader title={prediction.live ? 'The call before kick-off' : 'The prediction'} />
             <div className="px-5 pb-5 pt-4">
               {/* Ring and legend side by side: the ring carries the shape, the
                   legend carries the numbers. Stacked on a phone, where a ring
@@ -159,6 +175,18 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
           <Card>
             <CardHeader title="Why this prediction" />
             <WhyPanel factors={prediction.factors} homeName={match.home.shortName} awayName={match.away.shortName} />
+          </Card>
+
+          <Card>
+            <CardHeader
+              title="Team sheets"
+              meta={
+                lineups?.confirmed ? (
+                  <span className="chip !text-[10.5px]">Confirmed</span>
+                ) : undefined
+              }
+            />
+            <LineupsPanel match={match} lineups={lineups} />
           </Card>
 
           <div className="grid gap-5 md:grid-cols-2">

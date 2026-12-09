@@ -15,6 +15,7 @@ import { buildElo } from './elo';
 import type { EloTable } from './elo';
 import { formOf, headToHead, restDays, tableBefore, venueSplit } from './features';
 import { blend, MODEL_VERSION } from './blend';
+import { inPlay } from './inplay';
 import type { BlendResult } from './blend';
 
 // 24 hours. The fit's inputs are the football-data.co.uk season CSVs, which
@@ -136,6 +137,43 @@ export function predictFrom(
   };
 }
 
+/** Conditions a pre-match prediction on what has happened so far.
+ *
+ *  The pre-match probabilities are left untouched: they are the call the app
+ *  made and the call the track record grades. The live numbers sit beside
+ *  them. */
+export function withLiveState(prediction: Prediction, match: Match): Prediction {
+  if (match.state !== 'live' || !match.score) return prediction;
+
+  // ESPN sometimes reports a live match before the clock starts ticking.
+  const minute = match.minute ?? 0;
+  const live = inPlay(prediction.expectedGoals.home, prediction.expectedGoals.away, {
+    minute,
+    period: match.period,
+    score: match.score,
+    redCards: match.redCards,
+  });
+
+  return {
+    ...prediction,
+    live: {
+      minute,
+      minutesLeft: live.minutesLeft,
+      score: match.score,
+      redCards: match.redCards ?? { home: 0, away: 0 },
+      probabilities: live.probabilities,
+      expectedFinal: live.expectedFinal,
+      remainingGoals: live.remainingGoals,
+      topScorelines: live.topScorelines,
+      swing: {
+        home: live.probabilities.home - prediction.probabilities.home,
+        draw: live.probabilities.draw - prediction.probabilities.draw,
+        away: live.probabilities.away - prediction.probabilities.away,
+      },
+    },
+  };
+}
+
 /** Prediction for a live fixture, including the bookmaker price when ESPN
  *  carries one. */
 export async function predictMatch(match: Match): Promise<Prediction> {
@@ -145,7 +183,7 @@ export async function predictMatch(match: Match): Promise<Prediction> {
     { match: null, h2h: [], form: {} as Record<string, never> },
     `summary ${match.id}`,
   );
-  return predictFrom(context, {
+  const prediction = predictFrom(context, {
     leagueId: match.leagueId,
     matchId: match.id,
     kickoff: new Date(match.kickoff),
@@ -154,6 +192,7 @@ export async function predictMatch(match: Match): Promise<Prediction> {
     market: summary.odds,
     frozen: match.state !== 'pre',
   });
+  return withLiveState(prediction, match);
 }
 
 /** Predictions for a batch of fixtures in one league, sharing a single fit. */
@@ -170,17 +209,15 @@ export async function predictMany(matches: Match[]): Promise<Map<string, Predict
     [...byLeague.entries()].map(async ([leagueId, group]) => {
       const context = await contextFor(leagueId);
       for (const match of group) {
-        out.set(
-          match.id,
-          predictFrom(context, {
-            leagueId,
-            matchId: match.id,
-            kickoff: new Date(match.kickoff),
-            homeId: match.home.id,
-            awayId: match.away.id,
-            frozen: match.state !== 'pre',
-          }),
-        );
+        const prediction = predictFrom(context, {
+          leagueId,
+          matchId: match.id,
+          kickoff: new Date(match.kickoff),
+          homeId: match.home.id,
+          awayId: match.away.id,
+          frozen: match.state !== 'pre',
+        });
+        out.set(match.id, withLiveState(prediction, match));
       }
     }),
   );
