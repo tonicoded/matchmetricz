@@ -214,12 +214,7 @@ function toMatch(event: z.infer<typeof EventSchema>, leagueId: LeagueId): Match 
 
   const state = toState(competition?.status);
   const period = competition?.status?.period;
-  // ESPN counts seconds, and keeps counting through stoppage time.
-  const seconds = competition?.status?.clock;
-  const minute =
-    state === 'live' && typeof seconds === 'number' && seconds > 0
-      ? Math.round(seconds / 60)
-      : undefined;
+  const minute = state === 'live' ? elapsedMinutes(competition?.status) : undefined;
 
   const reds = { home: 0, away: 0 };
   for (const raw of competition?.details ?? []) {
@@ -251,6 +246,38 @@ function toMatch(event: z.infer<typeof EventSchema>, leagueId: LeagueId): Match 
       state === 'post' && hasScore ? (home! > away! ? '1' : home! < away! ? '2' : 'X') : undefined,
     season: event.season?.year,
   };
+}
+
+/** Minutes played.
+ *
+ *  The scoreboard counts seconds in `clock`; the summary header does not
+ *  carry that field at all and only prints `displayClock` — "4'", "90'+3'",
+ *  "HT". Reading one and not the other left every match opened from its own
+ *  page stuck on minute zero, so both are handled here. */
+export function elapsedMinutes(status?: {
+  clock?: number;
+  displayClock?: string;
+  period?: number;
+  type?: { detail?: string; shortDetail?: string };
+}): number | undefined {
+  if (!status) return undefined;
+
+  if (typeof status.clock === 'number' && status.clock > 0) {
+    return Math.round(status.clock / 60);
+  }
+
+  const text = status.displayClock ?? status.type?.shortDetail ?? status.type?.detail;
+  if (!text) return undefined;
+
+  // Half time has no clock but is a known position in the match.
+  if (/^HT\b|half ?time/i.test(text.trim())) return 45;
+  if (/^FT\b|full ?time/i.test(text.trim())) return 90;
+
+  // "90'+3'" is ninety-three minutes played; a plain "63'" is sixty-three.
+  const numbers = [...text.matchAll(/(\d+)/g)].map((m) => Number(m[1]));
+  if (!numbers.length) return undefined;
+  const total = numbers.reduce((a, b) => a + b, 0);
+  return Number.isFinite(total) && total >= 0 && total <= 150 ? total : undefined;
 }
 
 function yyyymmdd(date: Date): string {

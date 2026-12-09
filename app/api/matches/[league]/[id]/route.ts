@@ -4,7 +4,7 @@
 import { matchSummary, scoreboard } from '@/lib/providers/espn';
 import { soft } from '@/lib/providers/http';
 import { matchNews } from '@/lib/providers/news';
-import { contextFor, predictFrom } from '@/lib/model/engine';
+import { contextFor, predictForMatch } from '@/lib/model/engine';
 import { headToHead, formOf, venueSplit } from '@/lib/model/features';
 import { isLeagueId } from '@/lib/config/leagues';
 import { fail, ok } from '@/lib/api';
@@ -35,15 +35,7 @@ export async function GET(_request: Request, { params }: { params: { league: str
   const context = await contextFor(leagueId);
   const kickoff = new Date(match.kickoff);
 
-  const prediction = predictFrom(context, {
-    leagueId,
-    matchId: match.id,
-    kickoff,
-    homeId: match.home.id,
-    awayId: match.away.id,
-    market: summary.odds,
-    frozen: match.state !== 'pre',
-  });
+  const prediction = predictForMatch(context, match, { market: summary.odds, kickoff });
 
   // Our own H2H from the CSV history is deeper than ESPN's season series;
   // prefer it and fall back to ESPN where we have no history (European ties).

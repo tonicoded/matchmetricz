@@ -13,7 +13,7 @@ import { isLeagueId, league as leagueConfig } from '@/lib/config/leagues';
 import { soft } from '@/lib/providers/http';
 import { matchSummary, scoreboard, standings } from '@/lib/providers/espn';
 import { matchNews } from '@/lib/providers/news';
-import { contextFor, predictFrom } from '@/lib/model/engine';
+import { contextFor, predictForMatch } from '@/lib/model/engine';
 import { formOf, headToHead, venueSplit } from '@/lib/model/features';
 import { displayName } from '@/lib/providers/names';
 import type { LeagueId, Match, Prediction } from '@/lib/types';
@@ -59,15 +59,7 @@ async function loadMatch(leagueId: LeagueId, id: string) {
   const context = await contextFor(leagueId);
   const kickoff = new Date(match.kickoff);
 
-  const prediction = predictFrom(context, {
-    leagueId,
-    matchId: match.id,
-    kickoff,
-    homeId: match.home.id,
-    awayId: match.away.id,
-    market: summary.odds,
-    frozen: match.state !== 'pre',
-  });
+  const prediction = predictForMatch(context, match, { market: summary.odds, kickoff });
 
   const h2h = headToHead(context.matches, match.home.id, match.away.id, kickoff);
 

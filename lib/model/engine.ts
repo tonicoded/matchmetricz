@@ -137,6 +137,53 @@ export function predictFrom(
   };
 }
 
+/** The one way to predict a fixture you already hold.
+ *
+ *  `predictFrom` takes loose ids because the backtest has no `Match` objects,
+ *  and that made it easy to call directly and silently skip the in-play step —
+ *  which is exactly what happened to three call sites. Anything holding a real
+ *  fixture goes through here instead, so live state cannot be forgotten. */
+export function predictForMatch(
+  context: PredictionContext,
+  match: Match,
+  options: { market?: Prediction['market']; kickoff?: Date } = {},
+): Prediction {
+  const kickoff = options.kickoff ?? new Date(match.kickoff);
+  const prediction = predictFrom(context, {
+    leagueId: match.leagueId,
+    matchId: match.id,
+    kickoff,
+    homeId: match.home.id,
+    awayId: match.away.id,
+    market: options.market,
+    frozen: match.state !== 'pre',
+  });
+  return withLiveState(prediction, match);
+}
+
+type Outcomes = { home: number; draw: number; away: number };
+
+/** Re-applies a prior to a conditioned forecast.
+ *
+ *  `now / atKickoff` is what the score and the clock changed, as a ratio per
+ *  outcome. Multiplying the pre-match probabilities by it keeps everything
+ *  the pre-match blend knew and layers the new information on top. When the
+ *  two inputs are identical the ratio is one and the prior comes back
+ *  untouched, which is the property that matters. */
+function anchor(now: Outcomes, atKickoff: Outcomes, prior: Outcomes): Outcomes {
+  const keys = ['home', 'draw', 'away'] as const;
+  const raw = keys.map((key) => {
+    const base = atKickoff[key];
+    // A base of zero carries no information to transfer; fall back to the
+    // conditioned value rather than dividing by nothing.
+    if (!(base > 1e-9)) return now[key];
+    return prior[key] * (now[key] / base);
+  });
+  const total = raw.reduce((a, b) => a + b, 0);
+  if (!(total > 0)) return now;
+  return { home: raw[0] / total, draw: raw[1] / total, away: raw[2] / total };
+}
+
 /** Conditions a pre-match prediction on what has happened so far.
  *
  *  The pre-match probabilities are left untouched: they are the call the app
@@ -147,12 +194,24 @@ export function withLiveState(prediction: Prediction, match: Match): Prediction 
 
   // ESPN sometimes reports a live match before the clock starts ticking.
   const minute = match.minute ?? 0;
-  const live = inPlay(prediction.expectedGoals.home, prediction.expectedGoals.away, {
+  const lambdas = [prediction.expectedGoals.home, prediction.expectedGoals.away] as const;
+
+  const live = inPlay(lambdas[0], lambdas[1], {
     minute,
     period: match.period,
     score: match.score,
     redCards: match.redCards,
   });
+
+  // The in-play model knows only the two goal rates. The pre-match number
+  // knows more than that — the market, Elo, form, the low-score correction —
+  // and throwing all of it away the moment a match kicks off would be a step
+  // backwards, not forwards. So the conditioning is applied as a *change*:
+  // run the same model on an untouched match, and carry the pre-match
+  // probabilities across by the ratio between the two. At 0-0 on minute zero
+  // this returns the pre-match number exactly.
+  const atKickoff = inPlay(lambdas[0], lambdas[1], { minute: 0, score: { home: 0, away: 0 } });
+  const probabilities = anchor(live.probabilities, atKickoff.probabilities, prediction.probabilities);
 
   return {
     ...prediction,
@@ -161,14 +220,14 @@ export function withLiveState(prediction: Prediction, match: Match): Prediction 
       minutesLeft: live.minutesLeft,
       score: match.score,
       redCards: match.redCards ?? { home: 0, away: 0 },
-      probabilities: live.probabilities,
+      probabilities,
       expectedFinal: live.expectedFinal,
       remainingGoals: live.remainingGoals,
       topScorelines: live.topScorelines,
       swing: {
-        home: live.probabilities.home - prediction.probabilities.home,
-        draw: live.probabilities.draw - prediction.probabilities.draw,
-        away: live.probabilities.away - prediction.probabilities.away,
+        home: probabilities.home - prediction.probabilities.home,
+        draw: probabilities.draw - prediction.probabilities.draw,
+        away: probabilities.away - prediction.probabilities.away,
       },
     },
   };
@@ -183,16 +242,7 @@ export async function predictMatch(match: Match): Promise<Prediction> {
     { match: null, h2h: [], form: {} as Record<string, never> },
     `summary ${match.id}`,
   );
-  const prediction = predictFrom(context, {
-    leagueId: match.leagueId,
-    matchId: match.id,
-    kickoff: new Date(match.kickoff),
-    homeId: match.home.id,
-    awayId: match.away.id,
-    market: summary.odds,
-    frozen: match.state !== 'pre',
-  });
-  return withLiveState(prediction, match);
+  return predictForMatch(context, match, { market: summary.odds });
 }
 
 /** Predictions for a batch of fixtures in one league, sharing a single fit. */
@@ -209,15 +259,7 @@ export async function predictMany(matches: Match[]): Promise<Map<string, Predict
     [...byLeague.entries()].map(async ([leagueId, group]) => {
       const context = await contextFor(leagueId);
       for (const match of group) {
-        const prediction = predictFrom(context, {
-          leagueId,
-          matchId: match.id,
-          kickoff: new Date(match.kickoff),
-          homeId: match.home.id,
-          awayId: match.away.id,
-          frozen: match.state !== 'pre',
-        });
-        out.set(match.id, withLiveState(prediction, match));
+        out.set(match.id, predictForMatch(context, match));
       }
     }),
   );

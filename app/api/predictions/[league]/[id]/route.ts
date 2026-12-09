@@ -3,7 +3,7 @@
 
 import { matchSummary, scoreboard } from '@/lib/providers/espn';
 import { soft } from '@/lib/providers/http';
-import { contextFor, predictFrom } from '@/lib/model/engine';
+import { contextFor, predictForMatch } from '@/lib/model/engine';
 import { isLeagueId } from '@/lib/config/leagues';
 import { fail, ok } from '@/lib/api';
 
@@ -27,15 +27,7 @@ export async function GET(_request: Request, { params }: { params: { league: str
   if (!match) return fail('Match not found', 404);
 
   const context = await contextFor(leagueId);
-  const prediction = predictFrom(context, {
-    leagueId,
-    matchId: match.id,
-    kickoff: new Date(match.kickoff),
-    homeId: match.home.id,
-    awayId: match.away.id,
-    market: summary.odds,
-    frozen: match.state !== 'pre',
-  });
+  const prediction = predictForMatch(context, match, { market: summary.odds });
 
   return ok({ match, prediction }, match.state === 'pre' ? 300 : 60);
 }
