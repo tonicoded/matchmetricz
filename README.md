@@ -29,7 +29,6 @@ cache and throttle on our side so the browser never touches a third party.
 | `/leagues` | Live standings per competition |
 | `/news` | Aggregated headlines from ESPN, Google News and publisher feeds |
 | `/coach` | AI Coach, as a preview. Written answers, real figures, nothing generated |
-| `/premium` | Subscription screen (presentational — payments are not connected) |
 | `/about-data` | Every source, what it is used for, and how the model works |
 
 A REST API sits under `/api` so a future iOS or Android client can reuse the
@@ -350,24 +349,20 @@ Caching strategy, all on the free tier:
 | Live scoreboard | 45 s |
 | Fixtures, standings | 5–60 min |
 | News | 15 min |
-| Model fits, Elo, track record | 24 h |
+| Model fits, Elo | 24 h |
 | Historical CSVs (finished seasons) | 7 days |
 
 ---
 
-## Payments
+## No paywall
 
-The `/premium` page is the real subscription flow with the payment provider
-left unplugged. `/api/billing/checkout` answers `503 BILLING_NOT_CONNECTED`;
-**no card field exists anywhere in this app and nothing can be charged.**
+Everything in the app is free, and there is no account, no subscription
+screen, and no payment code in the repository. The subscription flow that used
+to sit behind `/premium` has been taken out rather than left dark: a disabled
+checkout is still a promise, and this is not the moment to make one.
 
-To connect it, set `STRIPE_SECRET_KEY`, `STRIPE_PRICE_MONTHLY` and
-`STRIPE_PRICE_YEARLY`, then implement the session creation in
-`app/api/billing/checkout/route.ts`. The catalogue, the status endpoint and the
-UI already have the right shapes.
-
-A subscription would never change a prediction — paywalling the numbers would
-make the published track record meaningless.
+A subscription would never have changed a prediction. Paywalling the numbers
+makes the published track record meaningless.
 
 ---
 

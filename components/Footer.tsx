@@ -15,7 +15,6 @@ export function Footer() {
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-faint">
           <Link href="/about-data" className="hover:text-silver">Data sources</Link>
-          <Link href="/premium" className="hover:text-silver">Premium</Link>
           <span className="ml-auto">© {new Date().getFullYear()} MatchMetricz</span>
         </div>
       </div>

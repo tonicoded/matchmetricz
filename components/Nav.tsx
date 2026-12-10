@@ -7,7 +7,6 @@ import { Wordmark } from './Logo';
 import {
   IconClose,
   IconCoach,
-  IconCrown,
   IconDashboard,
   IconInfo,
   IconMatches,
@@ -103,30 +102,7 @@ export function Sidebar() {
         ))}
       </nav>
 
-      <div className="mt-auto pt-6">
-        <PremiumCard />
-      </div>
     </aside>
-  );
-}
-
-function PremiumCard() {
-  return (
-    <Link
-      href="/premium"
-      className="focus-ring card tap block p-4"
-    >
-      <div className="flex items-center gap-2">
-        <IconCrown className="h-[17px] w-[17px] text-silver" />
-        <p className="text-[13px] font-semibold text-chalk">Premium</p>
-      </div>
-      <p className="mt-2 text-[11.5px] leading-snug text-muted">
-        Every competition, every fixture, with the reasoning behind each number.
-      </p>
-      {/* Ghost, not flood. The hero already owns the one green button on the
-          screen, and two of them turn both into decoration. */}
-      <span className="btn btn-ghost mt-3.5 w-full !py-2 !text-[12.5px]">See plans</span>
-    </Link>
   );
 }
 
@@ -166,7 +142,7 @@ export function MobileHeader() {
             className="absolute inset-0 bg-black/75 backdrop-blur-sm"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute inset-y-0 right-0 flex w-[272px] flex-col border-l border-line bg-[#060807] px-4 py-5">
+          <div className="absolute inset-y-0 right-0 flex w-[272px] flex-col border-l border-line bg-[#141A16] px-4 py-5">
             <div className="flex items-center justify-between px-1 pb-6">
               <Wordmark size="sm" href={null} />
               <button
@@ -188,9 +164,6 @@ export function MobileHeader() {
                 />
               ))}
             </nav>
-            <div className="mt-auto">
-              <PremiumCard />
-            </div>
           </div>
         </div>
       )}
@@ -206,7 +179,7 @@ export function TabBar() {
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-4 pb-[max(12px,env(safe-area-inset-bottom))] lg:hidden">
       <nav
         aria-label="Main"
-        className="pointer-events-auto flex w-full max-w-md items-center justify-between gap-1 rounded-[20px] border border-line-strong bg-[#0B0E0C]/95 p-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.6)] backdrop-blur-xl"
+        className="pointer-events-auto flex w-full max-w-md items-center justify-between gap-1 rounded-[20px] border border-line-strong bg-[#1D241F]/95 p-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.6)] backdrop-blur-xl"
       >
         {TABS.map(({ href, short, Icon }) => {
           const active = isActive(pathname, href);
