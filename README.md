@@ -55,7 +55,7 @@ All free, all keyless. Verified end to end by `npm run probe`.
 |---|---|---|
 | **ESPN site API** | Fixtures, live scores and clock, red cards, starting elevens with positions and club colours, per-player goals and cards, standings, crests, H2H, form | Unofficial and undocumented. Every response is Zod-checked and each widget degrades on its own. Requires a browser `User-Agent` or it returns 403. Team sheets appear about an hour before kick-off. |
 | **ESPN entity API** | Every bookmaker price on a fixture, with each book's own notation and its over/under line | The summary endpoint collapses a fixture down to one book; this is the only free place the rest survive. Typically two books, sometimes one. The feed also carries affiliate bet-slip links for every price — we parse prices and drop the links. |
-| **football-data.co.uk** | Training data: 3+ seasons per league with shots, shots on target, corners, cards and closing odds | Static CSVs. This is what the model is fitted on and graded against. `HxG`/`AxG` arrived in 2026/27 and are complete in all six leagues (791 of 791 rows on 2026-12-10); every earlier season is missing them. Parsed and carried, but not yet fed to the model — four months is not enough history to walk an xG fit forward and prove it beats goals. |
+| **football-data.co.uk** | Training data: five seasons per league with shots, shots on target, corners, cards and bookmaker prices | Static CSVs. This is what the model is fitted on and graded against. The plain odds columns are the opening price and the `C`-prefixed twins are the close; we read the opening ones, because hours before kick-off that is the kind of price we could really have seen. Closing is sharper every time (Avg 0.5704 against 0.5720 Brier over 6,174 matches) and the two differ by more than two points in 48% of fixtures. `HxG`/`AxG` arrived in 2026/27 and are complete in all six leagues (791 of 791 rows on 2026-12-10); every earlier season is missing them. Parsed and carried, but not yet fed to the model — four months is not enough history to walk an xG fit forward and prove it beats goals. |
 | **Google News RSS** | Tops the feed up with publishers nobody else indexes | UK edition on purpose: a US edition returns gridiron for "football". It carries no picture for any item, so it is only ever used to fill the places the feeds below cannot. |
 | **Publisher RSS** | The feed itself, one per competition plus six global: BBC Sport (per league), Sky Sports, MARCA, 90min, Football365, FourFourTwo, Football España, Football Italia, Bundesliga, RMC Sport, NU.nl, VoetbalPrimeur | Every feed here was picked for two things: it answers us, and it attaches a picture to each item. Read politely, cached 15 minutes. |
 | **ClubElo** | Optional cross-check on team strength | Plain HTTP and frequently unreachable, so the model never depends on it — we compute our own Elo from match history instead. |
@@ -149,8 +149,8 @@ ship.
 ### Two things the mock-up asked for that are not here
 
 The layout this follows had a **"+78% prediction accuracy"** tile. That is not
-a number this app has. The measured figure is 52.5% against the closing
-market's 53.5%, and a win rate on a dashboard reads as a promise. The card
+a number this app has. The measured figure is 52.8% against the
+market's 53.3%, and a win rate on a dashboard reads as a promise. The card
 keeps its place and reports something real instead: the biggest gap between us
 and the bookmakers, or when nothing on the board is priced yet, the model's
 own sharpest call.
@@ -222,43 +222,73 @@ meaningless.
 
 ### What was measured and left out
 
-Two honest negatives, both re-runnable:
+Everything below was run against the walk-forward backtest on **two disjoint
+windows** — one to choose on (2024-09 to 2025-07), one to confirm on (2025-09
+onwards), roughly 1,900 matches each. The standard error on accuracy at that
+size is ±1.15pp, which is larger than most of the effects people expect to
+find, and is why a single-window result is not evidence. `npm run experiment`
+re-runs the sweeps; `npm run ablate` re-runs the teardown.
+
+**The one thing that worked.** Fitting on **five seasons instead of three**.
+With the bookmaker blended out: 0.6008 Brier on three seasons, 0.5951 on four,
+0.5932 on five, and no further gain at six or eight. On the confirm window
+accuracy goes 50.5% → 51.4%. With the market pooled back in at its real weight
+the same step is worth 0.0026 Brier and holds on both windows. It costs 51ms
+of extra fitting across all six leagues. This is now the default.
+
+**The negatives, all re-runnable:**
 
 | Idea | Verdict |
 |---|---|
-| Fit strengths on **shots on target** instead of goals (`npm run sweep:shots`) | **No effect.** Walked forward over three windows (n = 4,751 / 6,603 / 3,936), every weight lands within ±0.2pp accuracy and ±0.001 log loss — inside the ~0.7pp standard error. Goals are noisy per match, but a two-and-a-half-year half-life already supplies enough of them. |
-| Weight the **market** more heavily (`npm run sweep:market`) | **Improves the number, by deleting the model.** Accuracy climbs monotonically to 53.65% at weight 1.0 — which is exactly the closing-odds baseline, because at 1.0 the prediction *is* the bookmaker's. The backtest also uses *closing* odds, which are sharper than the price ESPN gives us hours ahead, so that gain is not available at prediction time anyway. |
+| Give each club **its own home advantage** instead of one per competition | **Overfits.** Shrunk towards the league figure it is worth −0.0003 Brier on the choosing window and *+0.0009* on the confirm window, and the damage grows as the shrinkage is relaxed. Seventeen home matches a season is not enough to learn a ground from. |
+| Forget the **previous season** faster (a decay penalty per summer break) | **Worse at every setting.** +0.0003 Brier at a 0.92 multiplier rising to +0.0052 at 0.45, on both windows. The fit wants long memory, which is the same thing the five-season result says. |
+| A final **calibration step** (one temperature on the pooled probabilities) | **Nothing to correct.** The optimum sits at 1.00 on both windows; 0.92 and 1.15 are each about 0.0007 worse. The probabilities were already calibrated. |
+| Fit strengths on **shots on target** instead of goals (`npm run sweep:shots`) | **No effect.** Three windows, every weight within ±0.2pp accuracy and ±0.001 log loss. |
+| Average **several bookmakers** instead of taking one price | **Worse than the best single book.** On 3,292 matches where four books all priced the fixture: Pinnacle 0.5645, Bet365 0.5649, a four-book consensus 0.5652. The books are too correlated for averaging to add anything, and it drags the sharp one towards the soft ones. |
+| Lighter **regularisation** (prior 26 → 16) or **gentler decay** (0.0008 → 0.0004) | **Real on three seasons, gone on five.** Both were proxies for "read more data", and once the fit has five seasons neither moves the confirm window by more than 0.0002. Left alone. |
+
+**Weighting the market more heavily** raises the score, and keeps raising it
+monotonically all the way to a weight of 1, where the prediction simply *is*
+the bookmaker's number. That is not a bug in the sweep; it is the honest
+finding that this model does not beat the market. Where to stop is a product
+judgement about what the thing is for, not a measurement. It sits at 0.55.
 
 **Starting elevens** are fetched and shown but do not move the probability.
 Pricing an absence needs a history of who started which match to test against,
-and no free source carries one far enough back. The panel says so rather than
-inventing a coefficient.
+and no free source carries one far enough back. ESPN publishes an injuries
+endpoint, but for football it answers with an empty list for every club in
+every competition we read.
 
 ### Honest accuracy
 
 ```bash
-npm run backtest -- --seasons 4 --from 2025-09-01
+npm run backtest -- --from 2025-09-01
 ```
 
 Walk-forward: for every finished match the model is refitted on results that
 completed *before* that kickoff, then asked to predict it cold. Nothing from
 the future ever reaches a forecast.
 
-Most recent full run — 2,688 matches, six leagues:
+Most recent full run — 2,689 matches, six leagues, five seasons of history:
 
 | | MatchMetricz | Bookmaker favourite |
 |---|---|---|
-| 1X2 correct | **52.5 %** | 53.5 % |
-| Brier score | 0.5849 | 0.5825 |
-| Log loss | 0.9824 | — |
-| Always pick the home side | 43.5 % | |
+| 1X2 correct | **52.8 %** | 53.5 % |
+| Brier score | 0.5843 | 0.5825 |
+| Log loss | 0.9814 | — |
+| Always pick the home side | 43.4 % | |
 
-The closing market is the sharper forecaster. A public model cannot see team
+The comparison is against the **opening** price, not the close. That is the
+harder-to-flatter choice of the two available and the only honest one: the
+closing line carries hours of information we do not have when the prediction
+is published.
+
+The market is the sharper forecaster. A public model cannot see team
 news or money flow. What it offers instead is a stated reason for every number.
 
 These figures are not shown in the app. A win rate over a few thousand matches
 is a number people read as a promise, and this one is a point estimate with a
-standard error of about 0.7pp — so it lives here, where it can be re-run, and
+standard error of about 1.0pp — so it lives here, where it can be re-run, and
 not on a page. `npm run backtest` recomputes it from scratch; nothing in this
 table is typed in by hand.
 
@@ -371,7 +401,7 @@ makes the published track record meaningless.
 MatchMetricz is a statistics site: it models football results and publishes how
 well it does. A probability is not a prediction of what will happen — it is how
 often an outcome lands over many matches — and the track record measures
-whether ours hold up. The model is beaten by the closing market more often than
+whether ours hold up. The model is beaten by the market more often than
 it beats it, which the track record also says.
 
 Bookmaker prices appear because they are the sharpest public forecast there is,
@@ -417,6 +447,7 @@ scripts/
   backtest.ts         printed metrics per league
   tune.ts             weight sweep
   ablate.ts           what each input is worth, one removed at a time
+  experiment.ts       structural sweeps, scored on two disjoint windows
   sweep-shots.ts      shots-on-target experiment (negative result)
   sweep-market.ts     market-weight experiment (negative result)
   probe-reds.ts       where the red-card multipliers come from

@@ -19,6 +19,9 @@ export interface TeamStrength {
   matches: number;
   /** Effective sample size after time decay — low means "treat with care". */
   weight: number;
+  /** This club's own home factor, shrunk towards the league's. Undefined when
+   *  `teamHomePrior` is off, in which case the league figure is used. */
+  homeAdvantage?: number;
 }
 
 export interface LeagueFit {
@@ -67,7 +70,21 @@ export interface FitOptions {
 
 /** Fit hyper-parameters. Tuned by `scripts/tune.ts` against the walk-forward
  *  backtest; `setFitDefaults` exists only for that sweep. */
-export const FIT_DEFAULTS = { decay: 0.0008, iterations: 60, prior: 26, shotWeight: 0 };
+export const FIT_DEFAULTS = {
+  decay: 0.0008,
+  iterations: 60,
+  prior: 26,
+  shotWeight: 0,
+  /** Pseudo-matches of league-average home advantage mixed into each club's
+   *  own, in units of expected home goals. Lower means a club's own record at
+   *  home counts for more. 0 would trust ~17 home matches a season outright,
+   *  which is far too few. Infinity is the single league-wide figure. */
+  teamHomePrior: Number.POSITIVE_INFINITY,
+  /** Extra decay applied once per summer break between a match and the day we
+   *  fit, on top of the per-day decay. A squad in August is not the squad that
+   *  played in May. 1 means no extra penalty. */
+  seasonBreak: 1,
+};
 export function setFitDefaults(overrides: Partial<typeof FIT_DEFAULTS>) {
   Object.assign(FIT_DEFAULTS, overrides);
 }
@@ -109,10 +126,21 @@ function goalEquivalents(
   });
 }
 
-function decayWeight(date: string, asOf: number, decay: number): number {
+/** European seasons roll over at the end of June, so the number of summer
+ *  breaks between two dates is the difference of their season years. */
+function seasonYear(time: number): number {
+  const d = new Date(time);
+  return d.getUTCMonth() >= 6 ? d.getUTCFullYear() : d.getUTCFullYear() - 1;
+}
+
+function decayWeight(date: string, asOf: number, decay: number, seasonBreak = 1): number {
   const days = (asOf - new Date(date).getTime()) / 86_400_000;
   if (days < 0) return 0;
-  return Math.exp(-decay * days);
+  const base = Math.exp(-decay * days);
+  if (seasonBreak >= 1) return base;
+  const played = new Date(date).getTime();
+  const breaks = Math.max(0, seasonYear(asOf) - seasonYear(played));
+  return base * Math.pow(seasonBreak, breaks);
 }
 
 /** Weighted Dixon-Coles log-likelihood, used to pick rho and to report fit. */
@@ -132,7 +160,7 @@ function weightedLogLikelihood(
     const home = strengths.get(m.homeTeam);
     const away = strengths.get(m.awayTeam);
     if (!home || !away) continue;
-    const lh = home.attack * away.defence * homeAdvantage;
+    const lh = home.attack * away.defence * (home.homeAdvantage ?? homeAdvantage);
     const la = away.attack * home.defence;
     const correction = tau(m.homeGoals, m.awayGoals, lh, la, rho);
     if (correction <= 0) return -Infinity;
@@ -175,13 +203,16 @@ export function fitLeague(
   matches: HistoricalMatch[],
   options: FitOptions = {},
 ): LeagueFit {
-  const { decay, iterations, prior, shotWeight } = { ...DEFAULTS, ...options };
+  const { decay, iterations, prior, shotWeight, teamHomePrior, seasonBreak } = {
+    ...DEFAULTS,
+    ...options,
+  };
   const asOf = (options.asOf ?? new Date()).getTime();
 
   const usable = matches.filter(
     (m) => m.homeTeam && m.awayTeam && Number.isFinite(m.homeGoals) && Number.isFinite(m.awayGoals),
   );
-  const weights = usable.map((m) => decayWeight(m.date, asOf, decay));
+  const weights = usable.map((m) => decayWeight(m.date, asOf, decay, seasonBreak));
   const attacked = goalEquivalents(usable, weights, shotWeight);
 
   const teamIds = [...new Set(usable.flatMap((m) => [m.homeTeam, m.awayTeam]))];
@@ -244,7 +275,7 @@ export function fitLeague(
       const away = strengths.get(m.awayTeam)!;
       attackDenominator.set(
         m.homeTeam,
-        (attackDenominator.get(m.homeTeam) ?? 0) + w * away.defence * homeAdvantage,
+        (attackDenominator.get(m.homeTeam) ?? 0) + w * away.defence * (home.homeAdvantage ?? homeAdvantage),
       );
       attackDenominator.set(m.awayTeam, (attackDenominator.get(m.awayTeam) ?? 0) + w * home.defence);
     }
@@ -265,7 +296,7 @@ export function fitLeague(
       defenceDenominator.set(m.homeTeam, (defenceDenominator.get(m.homeTeam) ?? 0) + w * away.attack);
       defenceDenominator.set(
         m.awayTeam,
-        (defenceDenominator.get(m.awayTeam) ?? 0) + w * home.attack * homeAdvantage,
+        (defenceDenominator.get(m.awayTeam) ?? 0) + w * home.attack * (home.homeAdvantage ?? homeAdvantage),
       );
     }
     for (const team of strengths.values()) {
@@ -285,6 +316,39 @@ export function fitLeague(
       expected += w * strengths.get(m.homeTeam)!.attack * strengths.get(m.awayTeam)!.defence;
     }
     homeAdvantage = clamp(homeGoals / Math.max(1e-6, expected), 0.9, 1.9);
+
+    // --- each club's own home factor ---
+    //
+    // A single league-wide number says every ground is worth the same, which
+    // is plainly untrue; it is also the only home/away term the fit has. But
+    // seventeen home matches a season is far too thin to trust outright, so
+    // each club's own record is mixed with the league's in proportion to how
+    // much evidence stands behind it.
+    if (Number.isFinite(teamHomePrior)) {
+      const scoredAtHome = new Map<string, number>();
+      const expectedAtHome = new Map<string, number>();
+      for (let i = 0; i < usable.length; i += 1) {
+        const m = usable[i];
+        const w = weights[i];
+        if (w <= 1e-6) continue;
+        const h = strengths.get(m.homeTeam)!;
+        const a = strengths.get(m.awayTeam)!;
+        scoredAtHome.set(m.homeTeam, (scoredAtHome.get(m.homeTeam) ?? 0) + w * attacked[i].home);
+        expectedAtHome.set(
+          m.homeTeam,
+          (expectedAtHome.get(m.homeTeam) ?? 0) + w * h.attack * a.defence,
+        );
+      }
+      for (const team of strengths.values()) {
+        const own = scoredAtHome.get(team.teamId) ?? 0;
+        const base = expectedAtHome.get(team.teamId) ?? 0;
+        team.homeAdvantage = clamp(
+          (own + teamHomePrior * homeAdvantage) / Math.max(1e-6, base + teamHomePrior),
+          0.75,
+          2.1,
+        );
+      }
+    }
 
     // Identifiability: hold the mean attack at 1 and push the scale into λ.
     const meanAttack = mean([...strengths.values()].map((t) => t.attack));
@@ -338,7 +402,7 @@ export function expectedGoals(fit: LeagueFit, homeId: string, awayId: string) {
   const h = home ?? average;
   const a = away ?? average;
   return {
-    home: h.attack * a.defence * fit.homeAdvantage,
+    home: h.attack * a.defence * (h.homeAdvantage ?? fit.homeAdvantage),
     away: a.attack * h.defence,
     known: { home: Boolean(home), away: Boolean(away) },
   };

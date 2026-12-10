@@ -31,7 +31,7 @@ const SOURCES = [
   {
     name: 'football-data.co.uk',
     url: 'https://www.football-data.co.uk',
-    used: 'The training set: several seasons of results per league with shots, shots on target, corners, cards and closing odds. This is what the model is fitted on and graded against, and where the red-card multipliers come from.',
+    used: 'The training set: five seasons of results per league with shots, shots on target, corners, cards and bookmaker prices. This is what the model is fitted on and graded against, and where the red-card multipliers come from.',
     terms: 'Free, static CSV files, no key. Downloaded through our server and cached, never from your browser. Expected goals arrived with the 2026/27 season and no earlier one carries them, which is too little history to prove an xG fit beats a goals fit, so the model does not use them yet.',
     critical: true,
   },
@@ -115,7 +115,7 @@ export default function AboutDataPage() {
             <Step
               n={3}
               title="The market gets a vote"
-              body={`Where a bookmaker price is available, the margin is stripped out and the result is pooled with ours at a weight of ${BLEND.marketWeight}. The closing line is usually the sharper forecast, and pretending otherwise would be dishonest.`}
+              body={`Where a bookmaker price is available, the margin is stripped out and the result is pooled with ours at a weight of ${BLEND.marketWeight}. The market is the sharper forecast, and pretending otherwise would be dishonest.`}
             />
             <Step
               n={4}
@@ -137,13 +137,23 @@ export default function AboutDataPage() {
           <div className="border-t border-line px-4 py-4 sm:px-5">
             <p className="mb-2.5 eyebrow">Measured and left out</p>
             <p className="text-[12.5px] leading-relaxed text-muted">
-              Two things were tried and dropped, which is worth saying out loud. Fitting the
+              Several things were tried and dropped, which is worth saying out loud. Fitting the
               strengths on <span className="text-silver">shots on target</span> instead of goals
               moved accuracy by less than a fifth of a percentage point across three walk-forward
-              windows, inside the margin of error, so it is off. Weighting the{' '}
-              <span className="text-silver">market</span> more heavily does raise the score, but
-              only by converging on the bookmaker&rsquo;s own number, and the backtest&rsquo;s
-              closing odds are sharper than the price we can see hours before kick-off.
+              windows. Giving each club{' '}
+              <span className="text-silver">its own home advantage</span> instead of one figure
+              per competition helped on the window it was chosen from and hurt on the one held
+              back, which is what overfitting looks like. Forgetting the{' '}
+              <span className="text-silver">previous season</span> faster made it worse at every
+              setting tried: the fit wants long memory. And a final{' '}
+              <span className="text-silver">calibration step</span> found nothing to correct,
+              which is the good kind of negative result.
+            </p>
+            <p className="mt-2.5 text-[12.5px] leading-relaxed text-muted">
+              Weighting the <span className="text-silver">market</span> more heavily does raise
+              the score, and it keeps raising it all the way to a weight of 1, where the
+              prediction simply is the bookmaker&rsquo;s number. Where to stop is a judgement
+              about what this is for, not a measurement.
             </p>
             <p className="mt-2.5 text-[12.5px] leading-relaxed text-muted">
               <span className="text-silver">Starting elevens</span> are fetched and shown on every

@@ -30,6 +30,7 @@ export const BLEND: {
   tablePerTenPlaces: number;
   marketWeight: number;
   minMatchesForFullWeight: number;
+  temperature: number;
 } = {
   /** Goal-supremacy per 100 Elo points of rating gap. */
   eloPerHundred: 0.06,
@@ -47,6 +48,12 @@ export const BLEND: {
   marketWeight: 0.55,
   /** Shrink everything towards the base fit when the sample is thin. */
   minMatchesForFullWeight: 5,
+  /** Final sharpening. Above 1 pushes probabilities away from a third each,
+   *  below 1 pulls them towards it. The calibration table is the readout: a
+   *  model that is right 68% of the time when it says 65% is underconfident,
+   *  and one number fixes that across the board without touching the inputs.
+   *  1 leaves the pooled probabilities exactly as they come out. */
+  temperature: 1,
 };
 
 /** Used only by the tuning script, which sweeps these against the backtest. */
@@ -269,6 +276,13 @@ export function blend(input: BlendInput): BlendResult {
         weight: total > 0 ? Math.abs(item.impact) / total : 0,
       })),
   ];
+
+  // Calibration, applied last so it scales whatever the pool produced.
+  if (BLEND.temperature !== 1) {
+    const sharpened = probabilities.map((p) => Math.pow(Math.max(1e-9, p), BLEND.temperature));
+    const total = sharpened[0] + sharpened[1] + sharpened[2];
+    probabilities = sharpened.map((p) => p / total);
+  }
 
   const finalRead = implied
     ? { ...fullRead, home: probabilities[0], draw: probabilities[1], away: probabilities[2] }

@@ -15,7 +15,8 @@
     "sweep:market": "tsx scripts/sweep-market.ts",
     "probe:reds": "tsx scripts/probe-reds.ts",
     "demo:live": "tsx scripts/demo-live.ts",
-    "ablate": "tsx scripts/ablate.ts"
+    "ablate": "tsx scripts/ablate.ts",
+    "experiment": "tsx scripts/experiment.ts"
   },
   "dependencies": {
     "lucide-react": "^1.89.0",
