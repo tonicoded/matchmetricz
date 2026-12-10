@@ -62,8 +62,11 @@ async function main() {
     for (const key of NUDGES) {
       setBlend({ ...original, marketWeight, [key]: 0 });
       const m = run();
-      // A positive delta means the model got worse without it, i.e. it was
-      // doing something.
+      // Read the deltas with their direction in mind: for Brier and log loss
+      // a positive delta means the model got worse without that input, so it
+      // was doing something. For accuracy it is the other way round, and a
+      // negative delta is the one that says the input earned its place. An
+      // input worth keeping moves all three the same way.
       console.log(
         String(key).padEnd(22) +
           `${(m.accuracy * 100).toFixed(2)}%`.padStart(8) +
