@@ -50,6 +50,63 @@ describe.runIf(online)('ESPN month scoreboard', () => {
   );
 });
 
+describe('the scoreboard shape', () => {
+  // The scoreboard prices every fixture, but under `moneyline.home.close.odds`
+  // rather than the summary endpoint's `homeTeamOdds.moneyLine`. Missing it
+  // meant fixture lists predicted without a market while match pages predicted
+  // with one, and the same fixture showed two different numbers.
+  it('reads a price out of the side-keyed moneyline block', () => {
+    const price = parseOdds({
+      overUnder: 2.5,
+      provider: { name: 'DraftKings' },
+      drawOdds: { moneyLine: 310 },
+      moneyline: {
+        home: { open: { odds: '-185' }, close: { odds: '-160' } },
+        away: { open: { odds: '+450' }, close: { odds: '+450' } },
+      },
+      total: {
+        over: { open: { odds: '-145' }, close: { odds: '-125' } },
+        under: { open: { odds: '+105' }, close: { odds: '+100' } },
+      },
+    });
+    expect(price).toBeDefined();
+    // The latest quote, not the opening one.
+    expect(price!.home).toBeCloseTo(1 + 100 / 160, 6);
+    expect(price!.away).toBeCloseTo(5.5, 6);
+    expect(price!.draw).toBeCloseTo(4.1, 6);
+    expect(price!.over25).toBeCloseTo(1 + 100 / 125, 6);
+    expect(price!.under25).toBeCloseTo(2, 6);
+    const implied = price!.implied!;
+    expect(implied.home + implied.draw + implied.away).toBeCloseTo(1, 9);
+  });
+
+  it('falls back to the opening quote when there is no close', () => {
+    const price = parseOdds({
+      drawOdds: { moneyLine: 215 },
+      moneyline: { home: { open: { odds: '-140' } }, away: { open: { odds: '+320' } } },
+    });
+    expect(price!.home).toBeCloseTo(1 + 100 / 140, 6);
+    expect(price!.away).toBeCloseTo(4.2, 6);
+  });
+
+  it.runIf(online)(
+    'carries that price onto the fixtures a list renders',
+    async () => {
+      const now = new Date();
+      const matches = await scoreboardMonth('premier-league', now.getUTCFullYear(), now.getUTCMonth());
+      const priced = matches.filter((m) => m.market?.implied);
+      expect(priced.length).toBeGreaterThan(0);
+      for (const match of priced) {
+        const implied = match.market!.implied!;
+        expect(implied.home + implied.draw + implied.away).toBeCloseTo(1, 6);
+        // The book's own name never leaves the provider, here either.
+        expect(match.market!.source).toBe('Market');
+      }
+    },
+    60_000,
+  );
+});
+
 describe('bookmaker blocks', () => {
   it('reads an American book: moneylines, and a 2.5 totals line', () => {
     const price = parseOdds({

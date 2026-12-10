@@ -190,20 +190,50 @@ export function removeMargin(home?: number, draw?: number, away?: number) {
   };
 }
 
-/** One book's block, in either shape the feed uses: American moneylines, or
- *  decimal values with the book's own fractional notation beside them. */
+/** The scoreboard's own shape: a market block keyed by side, each side holding
+ *  an `open` and a `close` quote whose odds are an American line in a string.
+ *  "close" here is the latest quote the book has published, not a settled
+ *  line, so it is the one to take; `open` is the fallback.
+ *
+ *  This matters more than it looks. Fixture lists read the scoreboard and
+ *  match pages read the summary endpoint, and only the summary carries
+ *  `homeTeamOdds`. Missing this shape meant every list in the app predicted
+ *  without a price while the match page predicted with one, so the same
+ *  fixture showed two different numbers depending on where you looked. */
+function sideQuote(side: unknown): number | undefined {
+  const quote = side as Record<string, unknown> | undefined;
+  if (!quote) return undefined;
+  for (const phase of ['close', 'open'] as const) {
+    const odds = (quote[phase] as Record<string, unknown> | undefined)?.odds;
+    const line = typeof odds === 'string' ? Number(odds) : typeof odds === 'number' ? odds : NaN;
+    const decimal = moneylineToDecimal(Number.isFinite(line) ? line : undefined);
+    if (decimal) return decimal;
+  }
+  return undefined;
+}
+
+/** One book's block, in any of the three shapes the feed uses: American
+ *  moneylines on `homeTeamOdds`, decimal values with the book's own fractional
+ *  notation beside them, or the scoreboard's `moneyline.home.close.odds`. */
 export function parseOdds(block: Record<string, unknown> | undefined): MarketOdds | undefined {
   if (!block) return undefined;
   const home = block.homeTeamOdds as Record<string, unknown> | undefined;
   const away = block.awayTeamOdds as Record<string, unknown> | undefined;
   const drawRaw = block.drawOdds as Record<string, unknown> | undefined;
+  const ml = block.moneyline as Record<string, unknown> | undefined;
 
   const decimalHome =
-    moneylineToDecimal(home?.moneyLine as number) ?? parseDecimal((home?.odds as Record<string, unknown>)?.value);
+    moneylineToDecimal(home?.moneyLine as number) ??
+    parseDecimal((home?.odds as Record<string, unknown>)?.value) ??
+    sideQuote(ml?.home);
   const decimalAway =
-    moneylineToDecimal(away?.moneyLine as number) ?? parseDecimal((away?.odds as Record<string, unknown>)?.value);
+    moneylineToDecimal(away?.moneyLine as number) ??
+    parseDecimal((away?.odds as Record<string, unknown>)?.value) ??
+    sideQuote(ml?.away);
   const decimalDraw =
-    moneylineToDecimal(drawRaw?.moneyLine as number) ?? parseDecimal(drawRaw?.value);
+    moneylineToDecimal(drawRaw?.moneyLine as number) ??
+    parseDecimal(drawRaw?.value) ??
+    sideQuote(ml?.draw);
 
   if (!decimalHome || !decimalAway || !decimalDraw) return undefined;
   const provider = (block.provider as Record<string, unknown> | undefined)?.name;
@@ -222,8 +252,15 @@ export function parseOdds(block: Record<string, unknown> | undefined): MarketOdd
   // to what the model publishes, so anything else is dropped rather than
   // quietly compared against the wrong thing.
   const line = typeof block.overUnder === 'number' ? block.overUnder : undefined;
-  const over = moneylineToDecimal(block.overOdds as number) ?? parseDecimal(block.overOdds);
-  const under = moneylineToDecimal(block.underOdds as number) ?? parseDecimal(block.underOdds);
+  const totalBlock = block.total as Record<string, unknown> | undefined;
+  const over =
+    moneylineToDecimal(block.overOdds as number) ??
+    parseDecimal(block.overOdds) ??
+    sideQuote(totalBlock?.over);
+  const under =
+    moneylineToDecimal(block.underOdds as number) ??
+    parseDecimal(block.underOdds) ??
+    sideQuote(totalBlock?.under);
   const totals = line === 2.5 && over && under ? { over25: over, under25: under } : {};
 
   return {
@@ -289,6 +326,11 @@ function toMatch(event: z.infer<typeof EventSchema>, leagueId: LeagueId): Match 
     result:
       state === 'post' && hasScore ? (home! > away! ? '1' : home! < away! ? '2' : 'X') : undefined,
     season: event.season?.year,
+    // Named 'Market' rather than by the book, same rule as everywhere else.
+    market: (() => {
+      const price = parseOdds(competition?.odds?.[0] ?? undefined);
+      return price ? { ...price, source: 'Market' } : undefined;
+    })(),
   };
 }
 

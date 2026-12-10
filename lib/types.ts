@@ -56,6 +56,14 @@ export interface Match {
   result?: '1' | 'X' | '2';
   matchday?: number;
   season?: number;
+  /** The one price the scoreboard carries, margin already stripped.
+   *
+   *  Fixture lists get their matches from the scoreboard and match pages get
+   *  theirs from the summary endpoint. Both feeds price the fixture, so a
+   *  list that ignored its own price predicted without the market while the
+   *  match page predicted with it, and the same fixture read differently
+   *  depending on which page you opened. */
+  market?: MarketOdds;
 }
 
 export interface FormEntry {

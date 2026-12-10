@@ -168,7 +168,8 @@ export function predictForMatch(
     kickoff,
     homeId: match.home.id,
     awayId: match.away.id,
-    market: options.market,
+    // The fixture's own price when the caller has not fetched a richer one.
+    market: options.market ?? match.market,
     frozen: match.state !== 'pre',
   });
   return withLiveState(prediction, match);
