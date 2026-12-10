@@ -51,11 +51,17 @@ function kickoffLabel(iso: string): string {
   });
 }
 
+/** The dial.
+ *
+ *  Sized in two steps rather than one. At 188px the head row came to 384px,
+ *  which is wider than the panel on a 390px phone: the crests were squeezed
+ *  under the ring and the "per cent" label landed on the team names. The
+ *  viewBox does the scaling, so only the box changes. */
 function Ring({ progress }: { progress: number }) {
   const radius = 74;
   const circumference = 2 * Math.PI * radius;
   return (
-    <div className="relative flex h-[188px] w-[188px] items-center justify-center">
+    <div className="relative flex h-[146px] w-[146px] shrink-0 items-center justify-center sm:h-[188px] sm:w-[188px]">
       <span
         aria-hidden
         className="absolute inset-0 animate-breathe rounded-full"
@@ -83,7 +89,7 @@ function Ring({ progress }: { progress: number }) {
         </defs>
       </svg>
       <div className="relative text-center">
-        <p className="stat text-[42px] text-chalk">{Math.round(progress * 100)}</p>
+        <p className="stat text-[34px] text-chalk sm:text-[42px]">{Math.round(progress * 100)}</p>
         <p className="eyebrow mt-1 !text-[9px]">per cent</p>
       </div>
     </div>
@@ -164,14 +170,14 @@ export function ScanOverlay({ target, onClose }: { target: ScanTarget; onClose: 
             </span>
           </div>
 
-          <div className="mt-5 flex items-center justify-center gap-4 sm:gap-6">
+          <div className="mt-5 flex items-center justify-center gap-1.5 sm:gap-6">
             <Side team={target.home} />
             <Ring progress={progress} />
             <Side team={target.away} />
           </div>
 
           {target.leagueName && (
-            <p className="mt-1 text-center text-[11.5px] text-faint">
+            <p className="mt-2 text-center text-[11.5px] text-faint">
               {target.leagueName}
               {target.kickoff ? ` · ${kickoffLabel(target.kickoff)}` : ''}
             </p>
@@ -244,9 +250,11 @@ export function ScanOverlay({ target, onClose }: { target: ScanTarget; onClose: 
 
 function Side({ team }: { team: { name: string; crest?: string } }) {
   return (
-    <div className="flex w-[82px] shrink-0 flex-col items-center gap-2 text-center sm:w-[104px]">
-      <Crest src={team.crest} alt={team.name} size={44} />
-      <p className="w-full truncate text-[12px] font-medium text-silver">{team.name}</p>
+    <div className="flex w-[66px] shrink-0 flex-col items-center gap-2 text-center sm:w-[104px]">
+      <Crest src={team.crest} alt={team.name} size={38} />
+      <p className="w-full truncate text-[11.5px] font-medium text-silver sm:text-[12px]">
+        {team.name}
+      </p>
     </div>
   );
 }

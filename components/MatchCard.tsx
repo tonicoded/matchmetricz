@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Match, Prediction } from '@/lib/types';
 import { league } from '@/lib/config/leagues';
 import { Crest, LiveDot, pct, shownProbabilities } from './ui';
+import { ScanButton } from './ScanButton';
 
 export function matchHref(match: Match) {
   return `/match/${match.leagueId}/${match.id}`;
@@ -17,6 +18,45 @@ export function KickoffTime({ iso, withDate = false }: { iso: string; withDate?:
         ? date.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
         : date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
     </time>
+  );
+}
+
+/** How a fixture opens, everywhere in the app.
+ *
+ *  Pressing one runs the scanner and lands on the breakdown, rather than
+ *  jumping straight to the answer. A finished match is the exception: there
+ *  is nothing left to predict, so it is a plain link. */
+function OpenMatch({
+  match,
+  className,
+  children,
+}: {
+  match: Match;
+  className: string;
+  children: React.ReactNode;
+}) {
+  if (match.state === 'post') {
+    return (
+      <Link href={matchHref(match)} className={className}>
+        {children}
+      </Link>
+    );
+  }
+  const config = league(match.leagueId);
+  return (
+    <ScanButton
+      target={{
+        href: matchHref(match),
+        leagueName: config?.shortName,
+        kickoff: match.kickoff,
+        home: { name: match.home.shortName, crest: match.home.crest },
+        away: { name: match.away.shortName, crest: match.away.crest },
+      }}
+      label={`Scan ${match.home.shortName} against ${match.away.shortName}`}
+      className={className}
+    >
+      {children}
+    </ScanButton>
   );
 }
 
@@ -100,8 +140,8 @@ export function MatchRow({ match, prediction }: { match: Match; prediction?: Pre
   const call = chances ? callOf(chances) : null;
 
   return (
-    <Link
-      href={matchHref(match)}
+    <OpenMatch
+      match={match}
       className="focus-ring group block rounded-[var(--r-md)] border border-transparent px-3.5 py-3 transition-colors hover:border-line hover:bg-white/[0.03]"
     >
       <div className="flex items-center justify-between gap-3">
@@ -144,7 +184,7 @@ export function MatchRow({ match, prediction }: { match: Match; prediction?: Pre
           </span>
         </p>
       )}
-    </Link>
+    </OpenMatch>
   );
 }
 
@@ -154,9 +194,9 @@ export function MatchTile({ match, prediction }: { match: Match; prediction?: Pr
   const chances = prediction ? shownProbabilities(prediction) : null;
   const call = chances ? callOf(chances) : null;
   return (
-    <Link
-      href={matchHref(match)}
-      className="focus-ring tap group flex min-w-[246px] flex-1 flex-col rounded-[var(--r-md)] border border-line bg-white/[0.018] p-3.5"
+    <OpenMatch
+      match={match}
+      className="focus-ring tap group flex min-w-[246px] flex-1 flex-col rounded-[var(--r-md)] border border-line bg-white/[0.025] p-3.5"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="truncate text-[11px] font-medium text-faint">{config?.shortName}</span>
@@ -209,7 +249,7 @@ export function MatchTile({ match, prediction }: { match: Match; prediction?: Pr
           </span>
         </p>
       )}
-    </Link>
+    </OpenMatch>
   );
 }
 
@@ -288,9 +328,9 @@ export function PredictionCard({ match, prediction }: { match: Match; prediction
     call === 'draw' ? 'Draw' : call === 'home' ? match.home.shortName : match.away.shortName;
 
   return (
-    <Link
-      href={matchHref(match)}
-      className="focus-ring tap group flex flex-col rounded-[var(--r-md)] border border-line bg-white/[0.018] p-3.5"
+    <OpenMatch
+      match={match}
+      className="focus-ring tap group flex flex-col rounded-[var(--r-md)] border border-line bg-white/[0.025] p-3.5"
     >
       <div className="flex items-center justify-between gap-2 text-[11px]">
         <span className="flex min-w-0 items-center gap-1.5 font-medium text-faint">
@@ -331,6 +371,6 @@ export function PredictionCard({ match, prediction }: { match: Match; prediction
           </span>
         </span>
       </div>
-    </Link>
+    </OpenMatch>
   );
 }

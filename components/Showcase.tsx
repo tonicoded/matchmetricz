@@ -3,7 +3,7 @@ import type { Match, Prediction } from '@/lib/types';
 import { Crest, pct, shownProbabilities } from './ui';
 import { KickoffTime, matchHref } from './MatchCard';
 import { ScanButton } from './ScanButton';
-import { IconArrow, IconBolt, IconCrown, IconPlay, IconScan, IconTarget } from './icons';
+import { IconArrow, IconBolt, IconScan, IconTarget } from './icons';
 
 /* ------------------------------------------------------------------- hero */
 
@@ -31,13 +31,13 @@ export function HeroBanner() {
         className="absolute inset-0"
         style={{
           background:
-            'linear-gradient(90deg, #000100 0%, rgba(0,1,0,0.97) 28%, rgba(0,1,0,0.72) 48%, rgba(0,1,0,0.15) 72%, transparent 100%)',
+            'linear-gradient(90deg, #0b0f0c 0%, rgba(11,15,12,0.97) 28%, rgba(11,15,12,0.72) 48%, rgba(11,15,12,0.15) 72%, transparent 100%)',
         }}
       />
       <span
         aria-hidden
         className="absolute inset-x-0 bottom-0 h-24"
-        style={{ background: 'linear-gradient(0deg, rgba(0,1,0,0.85), transparent)' }}
+        style={{ background: 'linear-gradient(0deg, rgba(11,15,12,0.85), transparent)' }}
       />
 
       <div className="relative px-5 py-10 sm:px-10 sm:py-14 lg:py-16">
@@ -52,18 +52,12 @@ export function HeroBanner() {
           Scan. Predict. Analyse. Stay ahead of the game.
         </p>
 
-        <div className="mt-6 flex flex-wrap items-center gap-3">
+        <div className="mt-6">
           <Link href="/scanner" className="btn btn-glow group !rounded-full !py-2.5 !pl-5 !pr-2.5">
             Start Match Scanner
             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#04120a]/15">
               <IconArrow className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </span>
-          </Link>
-          <Link href="/about-data" className="btn btn-ghost !rounded-full !py-2.5 !pl-2.5 !pr-5">
-            <span className="flex h-7 w-7 items-center justify-center rounded-full border border-line-strong">
-              <IconPlay className="h-3 w-3 fill-current" />
-            </span>
-            Explore Features
           </Link>
         </div>
       </div>
@@ -234,16 +228,6 @@ export function EdgeCard({ edge }: { edge: EdgeReading | null }) {
         </p>
       )}
 
-      <Link
-        href="/premium"
-        className="focus-ring mt-auto flex items-center justify-between gap-2 rounded-[var(--r-md)] border border-[#E8B23A]/25 bg-[#E8B23A]/[0.07] px-3.5 py-2.5 pt-2.5 transition-colors hover:border-[#E8B23A]/45"
-      >
-        <span className="flex items-center gap-2">
-          <IconCrown className="h-4 w-4 text-[#E8B23A]" />
-          <span className="text-[12.5px] font-semibold text-[#F0C868]">Premium</span>
-        </span>
-        <IconArrow className="h-4 w-4 text-[#E8B23A]/70" />
-      </Link>
     </section>
   );
 }
