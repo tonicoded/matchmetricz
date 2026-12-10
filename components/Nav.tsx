@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Wordmark } from './Logo';
 import {
   IconClose,
+  IconCoach,
   IconCrown,
   IconDashboard,
   IconInfo,
@@ -13,24 +14,27 @@ import {
   IconMenu,
   IconNews,
   IconPredictions,
+  IconScan,
   IconTable,
 } from './icons';
 
 const PRIMARY = [
   { href: '/', label: 'Dashboard', short: 'Home', Icon: IconDashboard },
+  { href: '/scanner', label: 'Match Scanner', short: 'Scan', Icon: IconScan },
   { href: '/matches', label: 'Matches', short: 'Matches', Icon: IconMatches },
   { href: '/predictions', label: 'Predictions', short: 'Predict', Icon: IconPredictions },
-  { href: '/leagues', label: 'Leagues', short: 'Leagues', Icon: IconTable },
-  { href: '/news', label: 'Football news', short: 'News', Icon: IconNews },
+  { href: '/news', label: 'Football News', short: 'News', Icon: IconNews },
+  { href: '/coach', label: 'AI Coach', short: 'Coach', Icon: IconCoach },
+  { href: '/leagues', label: 'Rankings', short: 'Table', Icon: IconTable },
 ];
 
 const SECONDARY = [
   { href: '/about-data', label: 'About the data', short: 'Data', Icon: IconInfo },
 ];
 
-/** The destinations that earn a spot on a phone — all of them, now that the
- *  list is five long. */
-const TABS = PRIMARY;
+/** Five is the most a tab bar fits before the labels start truncating, and
+ *  the list is seven long now. Rankings and AI Coach live in the sheet. */
+const TABS = PRIMARY.filter((item) => item.href !== '/leagues' && item.href !== '/coach');
 
 function isActive(pathname: string, href: string) {
   if (href === '/') return pathname === '/';

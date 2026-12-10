@@ -348,6 +348,30 @@ export async function scoreboard(leagueId: LeagueId, date?: Date): Promise<Match
   return parseEvents(payload, leagueId);
 }
 
+/** The competition's own badge, on a dark ground.
+ *
+ *  ESPN ships two variants of each league mark and the `dark` one is drawn
+ *  for exactly this background, so we prefer it and fall back to the default.
+ *  Same rule as the club crests: hotlinked from the provider, never copied
+ *  into the repository. The URL comes off the scoreboard response we have
+ *  already fetched and cached, so asking for it costs nothing. */
+export async function leagueBadge(leagueId: LeagueId): Promise<string | undefined> {
+  const config = requireLeague(leagueId);
+  try {
+    const payload = await fetchJson<{
+      leagues?: { logos?: { href?: string; rel?: string[] }[] }[];
+    }>(`${SITE}/${config.espn}/scoreboard`, {
+      source: `ESPN ${config.espn} scoreboard`,
+      revalidate: 21_600,
+    });
+    const logos = payload.leagues?.[0]?.logos ?? [];
+    const dark = logos.find((logo) => logo.rel?.includes('dark') && logo.href);
+    return (dark ?? logos.find((logo) => logo.href))?.href;
+  } catch {
+    return undefined;
+  }
+}
+
 /** A whole calendar month of fixtures in one request.
  *
  *  `dates=YYYYMM` is the single most useful thing this endpoint does: asking
