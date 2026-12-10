@@ -47,12 +47,20 @@ const config: Config = {
         'bar-in': { '0%': { transform: 'scaleX(0)' }, '100%': { transform: 'scaleX(1)' } },
         'pulse-live': { '0%,100%': { opacity: '1' }, '50%': { opacity: '0.35' } },
         shimmer: { '100%': { transform: 'translateX(100%)' } },
+        /* The scanner. A ring that fills, a sweep that crosses the panel, and
+           a soft breath on the glow behind it. */
+        sweep: { '0%': { transform: 'translateY(-110%)' }, '100%': { transform: 'translateY(210%)' } },
+        breathe: { '0%,100%': { opacity: '0.45' }, '50%': { opacity: '0.9' } },
+        'rise-in': { '0%': { opacity: '0', transform: 'translateY(8px)' }, '100%': { opacity: '1', transform: 'none' } },
       },
       animation: {
         'fade-up': 'fade-up .4s cubic-bezier(.2,.7,.3,1) both',
         'bar-in': 'bar-in .7s cubic-bezier(.2,.7,.3,1) both',
         'pulse-live': 'pulse-live 1.8s ease-in-out infinite',
         shimmer: 'shimmer 1.6s infinite',
+        sweep: 'sweep 2.1s cubic-bezier(.4,0,.6,1) infinite',
+        breathe: 'breathe 2.4s ease-in-out infinite',
+        'rise-in': 'rise-in .45s cubic-bezier(.2,.7,.3,1) both',
       },
     },
   },

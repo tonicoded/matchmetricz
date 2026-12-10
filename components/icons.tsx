@@ -12,8 +12,11 @@ import {
   Activity,
   ArrowRight,
   ArrowUpRight,
+  Bell,
   CalendarDays,
   ChartColumn,
+  Check,
+  ChevronDown,
   ChevronRight,
   Clock,
   Crown,
@@ -23,12 +26,17 @@ import {
   Menu,
   MessageSquare,
   Newspaper,
+  Play,
+  Radar,
   Scale,
   Search,
+  Send,
+  Settings,
   Sparkles,
   Target,
   Trophy,
   X,
+  Zap,
   type LucideProps,
 } from 'lucide-react';
 
@@ -61,3 +69,11 @@ export const IconMenu = tune(Menu);
 export const IconScales = tune(Scale);
 export const IconPulse = tune(Activity);
 export const IconSpark = tune(Sparkles);
+export const IconScan = tune(Radar);
+export const IconBell = tune(Bell);
+export const IconPlay = tune(Play);
+export const IconBolt = tune(Zap);
+export const IconSend = tune(Send);
+export const IconDown = tune(ChevronDown);
+export const IconSettings = tune(Settings);
+export const IconCheck = tune(Check);

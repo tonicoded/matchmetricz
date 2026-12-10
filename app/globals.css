@@ -311,6 +311,58 @@ body {
   }
 
   /* ------------------------------------------------------------- loading */
+  /* ------------------------------------------------------------- showcase */
+  /* The dashboard's own surface: a card with a cold green light coming in
+     from one corner. Used sparingly, on the panels that lead a page. */
+  .panel {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--r-lg);
+    border: 1px solid var(--line);
+    background:
+      radial-gradient(120% 140% at 0% 100%, rgba(28, 223, 51, 0.1) 0%, transparent 56%),
+      linear-gradient(160deg, #0d1210 0%, #080b09 52%, #060807 100%);
+    box-shadow: var(--edge);
+  }
+
+  .panel-rim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background: linear-gradient(140deg, rgba(28, 223, 51, 0.22), transparent 38%);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    padding: 1px;
+  }
+
+  /* The one button that starts something. It glows; nothing else does. */
+  .btn-glow {
+    background: linear-gradient(180deg, #2bef44 0%, #12c92a 100%);
+    color: var(--on-neon);
+    box-shadow:
+      0 0 0 1px rgba(28, 223, 51, 0.5),
+      0 8px 30px -8px rgba(28, 223, 51, 0.55);
+  }
+  .btn-glow:hover {
+    background: linear-gradient(180deg, #43ff5b 0%, #1cdf33 100%);
+    box-shadow:
+      0 0 0 1px rgba(57, 255, 20, 0.6),
+      0 10px 38px -8px rgba(28, 223, 51, 0.7);
+  }
+
+  /* Uppercase rule used once per page, under the fold. */
+  .strapline {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
   /* ------------------------------------------------------------------ live */
   .live-badge {
     display: inline-flex;
