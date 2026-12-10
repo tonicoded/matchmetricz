@@ -17,7 +17,9 @@ function pct(value: number | undefined): string {
 }
 
 async function main() {
-  const seasons = Number(arg('seasons', '3'));
+  // Match what the app fits on, or the headline figure describes a model
+  // nobody is running.
+  const seasons = Number(arg('seasons', '5'));
   const from = new Date(arg('from', new Date(Date.now() - 400 * 86_400_000).toISOString().slice(0, 10)));
 
   console.log(`MatchMetricz backtest · model ${MODEL_VERSION}`);
@@ -64,7 +66,7 @@ async function main() {
 
   console.log(`\nBenchmarks`);
   console.log(`  always pick the home side : ${pct(overall.alwaysHomeAccuracy)}`);
-  console.log(`  always pick the favourite : ${pct(overall.baselineAccuracy)}  (bookmaker closing odds)`);
+  console.log(`  always pick the favourite : ${pct(overall.baselineAccuracy)}  (bookmaker opening odds)`);
   console.log(`  MatchMetricz              : ${pct(overall.accuracy)}`);
 
   console.log(`\nCalibration (forecast probability vs how often it happened)`);
