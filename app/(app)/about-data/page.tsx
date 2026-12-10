@@ -32,7 +32,7 @@ const SOURCES = [
     name: 'football-data.co.uk',
     url: 'https://www.football-data.co.uk',
     used: 'The training set: several seasons of results per league with shots, shots on target, corners, cards and closing odds. This is what the model is fitted on and graded against, and where the red-card multipliers come from.',
-    terms: 'Free, static CSV files, no key. Downloaded through our server and cached, never from your browser. It carries no expected-goals column in any league or season we read, so the model does not use xG.',
+    terms: 'Free, static CSV files, no key. Downloaded through our server and cached, never from your browser. Expected goals arrived with the 2026/27 season and no earlier one carries them, which is too little history to prove an xG fit beats a goals fit, so the model does not use them yet.',
     critical: true,
   },
   {

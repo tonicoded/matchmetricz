@@ -277,9 +277,11 @@ export interface HistoricalMatch {
   awayTeam: string;
   homeGoals: number;
   awayGoals: number;
-  /** football-data.co.uk documents HxG/AxG but ships neither, in any league
-   *  or season we read — the columns are simply absent. Kept because the
-   *  parser fills them the moment they appear. */
+  /** football-data.co.uk started shipping HxG/AxG in 2026/27 and the columns
+   *  are complete in all six leagues we read (checked 2026-12-10: 791 of 791
+   *  rows). They are absent from every earlier season, so there is not yet
+   *  enough history to walk an xG-based fit forward against. Parsed and
+   *  carried; not fed to the model until it can be graded. */
   homeXg?: number;
   awayXg?: number;
   /** Shots and shots on target. Present in every season we use, and a far
