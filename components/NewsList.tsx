@@ -87,7 +87,7 @@ function Shot({
   sizes?: string;
 }) {
   return (
-    <span className={`relative block overflow-hidden bg-[#0E1210] ${className}`}>
+    <span className={`relative block overflow-hidden bg-[#222A24] ${className}`}>
       {item.image && (
         // eslint-disable-next-line @next/next/no-img-element
         <img

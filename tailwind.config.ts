@@ -8,13 +8,13 @@ const config: Config = {
     extend: {
       colors: {
         ink: {
-          DEFAULT: '#000100', // page ground
-          900: '#050706', // sunken
-          800: '#0B0E0C', // raised card
-          700: '#10140F', // raised, hovered
+          DEFAULT: '#0B0F0C', // page ground
+          900: '#080B09', // sunken
+          800: '#1D241F', // raised card
+          700: '#272F29', // raised, hovered
         },
         forest: {
-          DEFAULT: '#041105',
+          DEFAULT: '#08180B',
           600: '#071A09',
           500: '#0A220D',
         },
@@ -29,8 +29,8 @@ const config: Config = {
         silver: '#D6DAD8',
         muted: '#8D9792',
         faint: '#5C6660',
-        line: 'rgba(255,255,255,0.07)',
-        'line-strong': 'rgba(255,255,255,0.14)',
+        line: 'rgba(255,255,255,0.10)',
+        'line-strong': 'rgba(255,255,255,0.17)',
         win: '#1CDF33',
         draw: '#8D9792',
         loss: '#E8707B',

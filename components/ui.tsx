@@ -3,6 +3,7 @@
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { CrestImage } from './Crest';
 import { IconArrow } from './icons';
 
 export function Card({
@@ -172,31 +173,23 @@ export function pct(value: number, digits = 0): string {
 }
 
 /** Club crest. Always from the provider's CDN — nothing is bundled, and there
- *  are no player photographs anywhere in the app. */
+ *  are no player photographs anywhere in the app.
+ *
+ *  The image itself is a client component so it can fall back when a club has
+ *  no dark-mode badge; see components/Crest.tsx for why that matters. */
 export function Crest({ src, alt, size = 28 }: { src?: string; alt: string; size?: number }) {
   if (!src) {
     return (
       <span
         aria-hidden
-        className="flex shrink-0 items-center justify-center rounded-full bg-white/[0.06] font-semibold text-faint"
-        style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}
+        className="flex shrink-0 items-center justify-center rounded-full bg-white/[0.08] font-semibold text-silver ring-1 ring-inset ring-white/[0.07]"
+        style={{ width: size, height: size, fontSize: Math.round(size * 0.34) }}
       >
         {alt.slice(0, 2).toUpperCase()}
       </span>
     );
   }
-  // eslint-disable-next-line @next/next/no-img-element
-  return (
-    <img
-      src={src}
-      alt=""
-      width={size}
-      height={size}
-      loading="lazy"
-      className="shrink-0 object-contain"
-      style={{ width: size, height: size }}
-    />
-  );
+  return <CrestImage src={src} size={size} />;
 }
 
 /** A labelled figure. The number leads, upright and tabular. */

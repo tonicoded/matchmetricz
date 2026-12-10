@@ -13,12 +13,20 @@
      is lighter than the page and carries a hairline of light along its top
      edge; anything set *into* a card is darker than it. Before this, insets
      were lighter than their parents, which is why nothing looked stacked —
-     every panel floated at the same height. */
-  --ground: #000100;
-  --raised: #0B0E0C;
-  --raised-hi: #10140F;
-  --sunken: #050706;
-  --forest: #041105;
+     every panel floated at the same height.
+
+     The whole scale sits higher than it did. The page used to be #000100,
+     which is black in everything but name, and a card one step up from black
+     is still black: there was no visible difference between the page, a card
+     and the gap between two cards. Lifting the ground to a real dark grey is
+     what lets a border, an edge highlight and a shadow do any work at all.
+     It also stops dark club crests — Juventus, Udinese, Newcastle — from
+     disappearing into the page. */
+  --ground: #0b0f0c;
+  --raised: #1d241f;
+  --raised-hi: #272f29;
+  --sunken: #080b09;
+  --forest: #08180b;
 
   /* ----------------------------------------------------------------- brand */
   /* Neon has exactly one job in this interface: it marks what the model says.
@@ -44,11 +52,11 @@
   --muted: #8d9792;
   --faint: #5c6660;
 
-  --line: rgba(255, 255, 255, 0.07);
-  --line-strong: rgba(255, 255, 255, 0.14);
+  --line: rgba(255, 255, 255, 0.10);
+  --line-strong: rgba(255, 255, 255, 0.17);
   /* The hairline along the top of a raised surface. Cheap trick, old trick,
      and the single biggest difference between a flat rectangle and a card. */
-  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 
   /* Text sitting on a neon flood panel. */
   --on-neon: #04120a;
@@ -137,7 +145,7 @@ body {
   .inset {
     border-radius: var(--r-md);
     background: var(--sunken);
-    border: 1px solid rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.055);
   }
 
   /* A card you can click. The lift is small on purpose — 1px and a slightly
@@ -321,7 +329,7 @@ body {
     border: 1px solid var(--line);
     background:
       radial-gradient(120% 140% at 0% 100%, rgba(28, 223, 51, 0.1) 0%, transparent 56%),
-      linear-gradient(160deg, #0d1210 0%, #080b09 52%, #060807 100%);
+      linear-gradient(160deg, #242e26 0%, #1b231d 52%, #181f1a 100%);
     box-shadow: var(--edge);
   }
 
