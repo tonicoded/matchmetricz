@@ -73,7 +73,7 @@ function Filters({ league, sort, windowDays }: { league: LeagueId | null; sort: 
 
   return (
     <div className="mb-5 flex flex-col gap-3">
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 lg:flex-wrap lg:overflow-visible">
         <Link href={href({ league: null })} className={pill(!league)}>All leagues</Link>
         {LEAGUES.map((config) => (
           <Link key={config.id} href={href({ league: config.id })} className={pill(league === config.id)}>

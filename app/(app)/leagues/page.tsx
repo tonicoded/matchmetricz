@@ -24,7 +24,7 @@ export default function LeaguesPage({ searchParams }: { searchParams: { league?:
     <div>
       <PageHeader title="Leagues" subtitle="Tables straight from the source, refreshed hourly." />
 
-      <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+      <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 lg:flex-wrap lg:overflow-visible">
         {LEAGUES.map((entry) => {
           const active = entry.id === selected;
           return (

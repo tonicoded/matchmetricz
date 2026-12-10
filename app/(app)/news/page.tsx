@@ -25,7 +25,7 @@ export default function NewsPage({ searchParams }: { searchParams: { league?: st
         subtitle={`Pulled together from ${NEWS_SOURCES.length} free sources, de-duplicated and sorted by recency. Headlines link straight to the publisher.`}
       />
 
-      <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+      <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 lg:flex-wrap lg:overflow-visible">
         <Link
           href="/news"
           className={`focus-ring shrink-0 rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors ${
