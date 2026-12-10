@@ -270,6 +270,27 @@ show a reason for, and a fixture that nobody has priced yet — normal a week
 out — would have nothing behind it at all. Unpriced fixtures are unaffected
 either way; those are pure fit.
 
+**The six nudges** — Elo, form, head-to-head, venue split, rest and table
+position — are worth 0.0005 Brier together at the weight the market now
+carries, and 0.0052 with the market blended out. So they do hold real
+information; it is just information the bookmaker has already priced.
+Individually, on 2,689 matches:
+
+| nudge | Δ Brier if removed, market in | market out |
+|---|---|---|
+| Elo | +0.0002 | +0.0014 |
+| Head-to-head | +0.0001 | +0.0005 |
+| Recent form | −0.0000 | +0.0003 |
+| Table position | −0.0000 | +0.0002 |
+| Home/away split | 0.0000 | −0.0000 |
+| Days of rest | −0.0000 | −0.0000 |
+
+A positive delta means removing it made the forecast worse, so positive is
+the one that earns its place. Elo is the only one that earns it clearly. The
+last two measure exactly nothing at either weight, which is worth saying out
+loud: they stay on the match page because "three days' rest against one" is
+a true thing to tell a reader, not because they move the number.
+
 **Starting elevens** are fetched and shown but do not move the probability.
 Pricing an absence needs a history of who started which match to test against,
 and no free source carries one far enough back. ESPN publishes an injuries
