@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { dedupe } from '../lib/providers/news';
+import {
+  balance,
+  dedupe,
+  mentionsForTest,
+  unreadableHere,
+  upgradeImage,
+} from '../lib/providers/news';
 import type { NewsItem } from '../lib/types';
 
 function item(partial: Partial<NewsItem> & { title: string; url: string }): NewsItem {
@@ -83,5 +89,95 @@ describe('news filtering', () => {
     const out = dedupe([withImage, withoutImage]);
     expect(out).toHaveLength(1);
     expect(out[0].image).toBe('https://img.example/a.jpg');
+  });
+});
+
+/** Every rule here was derived from a URL that actually arrived in the feed,
+ *  and the large variant was fetched once to confirm it exists. */
+describe('asking the CDN for the picture rather than the thumbnail', () => {
+  it('drops a WordPress crop suffix', () => {
+    expect(
+      upgradeImage('https://cdn.example.com/uploads/2026/11/F365-Man-City-badge-1-150x150.jpg'),
+    ).toBe('https://cdn.example.com/uploads/2026/11/F365-Man-City-badge-1.jpg');
+  });
+
+  it('leaves a filename that merely contains digits alone', () => {
+    const url = 'https://cdn.example.com/2026-12-10-liverpool.jpg';
+    expect(upgradeImage(url)).toBe(url);
+  });
+
+  it('raises a small BBC iChef width and leaves a large one', () => {
+    expect(upgradeImage('https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/d415/live/x.jpg')).toBe(
+      'https://ichef.bbci.co.uk/ace/standard/976/cpsprodpb/d415/live/x.jpg',
+    );
+    expect(upgradeImage('https://ichef.bbci.co.uk/ace/standard/1024/cpsprodpb/d415/live/x.jpg')).toBe(
+      'https://ichef.bbci.co.uk/ace/standard/1024/cpsprodpb/d415/live/x.jpg',
+    );
+  });
+
+  it('refuses anything that is not an http picture', () => {
+    expect(upgradeImage(undefined)).toBeUndefined();
+    expect(upgradeImage('data:image/gif;base64,R0lGOD')).toBeUndefined();
+  });
+});
+
+describe('headlines we cannot render', () => {
+  it('keeps accents, diacritics and non-English Latin text', () => {
+    expect(unreadableHere('Mbappé sauve le PSG à Lyon')).toBe(false);
+    expect(unreadableHere('Gündoğan over zijn rentree bij Ajax')).toBe(false);
+    expect(unreadableHere('Müller trifft doppelt gegen Köln')).toBe(false);
+  });
+
+  it('drops a headline written in another script', () => {
+    expect(unreadableHere('皇马官方：姆巴佩当选球员')).toBe(true);
+    expect(unreadableHere('ريال مدريد يفوز على برشلونة')).toBe(true);
+  });
+
+  it('is not fooled by a short string of punctuation', () => {
+    expect(unreadableHere('1-0')).toBe(false);
+  });
+});
+
+describe('no single publisher owning the page', () => {
+  const fast = (n: number, source: string) =>
+    Array.from({ length: n }, (_, i) =>
+      item({ title: `${source} story ${i}`, url: `https://${source}.test/${i}`, source }),
+    );
+
+  it('breaks up a run from one source', () => {
+    const out = balance([...fast(10, 'rmc'), ...fast(5, 'bbc')], 12);
+    const firstSix = out.slice(0, 6).map((i) => i.source);
+    expect(firstSix.filter((s) => s === 'rmc').length).toBeLessThanOrEqual(3);
+  });
+
+  it('never returns fewer items than it was given', () => {
+    const input = [...fast(30, 'rmc'), ...fast(2, 'bbc')];
+    expect(balance(input, 20)).toHaveLength(20);
+  });
+
+  it('keeps a single-source feed intact rather than truncating it', () => {
+    const only = fast(8, 'nu');
+    expect(balance(only, 8).map((i) => i.url).sort()).toEqual(only.map((i) => i.url).sort());
+  });
+});
+
+describe('finding the stories about these two clubs', () => {
+  const titles = [
+    'Liverpool latest: Iraola reveals Van Dijk injury concern',
+    'Leeds sack head coach after fourth straight defeat',
+    'Arsenal and Chelsea both chase Brazilian winger',
+    'Manchester City face points deduction',
+  ];
+
+  it('keeps a headline naming either side', () => {
+    const kept = titles.filter((title) => mentionsForTest(title, ['Liverpool', 'Leeds United']));
+    expect(kept).toEqual([titles[0], titles[1]]);
+  });
+
+  it('is not tripped by the filler words in a club name', () => {
+    // "United", "City" and "Real" appear in half the clubs in Europe, so a
+    // match on one of them would pull in everybody.
+    expect(mentionsForTest('Man United beat West Ham', ['Leeds United', 'Liverpool'])).toBe(false);
+    expect(mentionsForTest('Real Sociedad hold Betis', ['Real Madrid', 'Barcelona'])).toBe(false);
   });
 });

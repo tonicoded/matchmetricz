@@ -55,8 +55,8 @@ All free, all keyless. Verified end to end by `npm run probe`.
 | **ESPN site API** | Fixtures, live scores and clock, red cards, starting elevens with positions and club colours, per-player goals and cards, standings, crests, H2H, form | Unofficial and undocumented. Every response is Zod-checked and each widget degrades on its own. Requires a browser `User-Agent` or it returns 403. Team sheets appear about an hour before kick-off. |
 | **ESPN entity API** | Every bookmaker price on a fixture, with each book's own notation and its over/under line | The summary endpoint collapses a fixture down to one book; this is the only free place the rest survive. Typically two books, sometimes one. The feed also carries affiliate bet-slip links for every price — we parse prices and drop the links. |
 | **football-data.co.uk** | Training data: 3+ seasons per league with shots, shots on target, corners, cards and closing odds | Static CSVs. This is what the model is fitted on and graded against. `HxG`/`AxG` arrived in 2026/27 and are complete in all six leagues (791 of 791 rows on 2026-12-10); every earlier season is missing them. Parsed and carried, but not yet fed to the model — four months is not enough history to walk an xG fit forward and prove it beats goals. |
-| **Google News RSS** | Widens the news feed to every indexed publisher | UK edition on purpose — a US edition returns gridiron for "football". |
-| **Publisher RSS** | BBC Sport, Sky Sports, MARCA, 90min, Football365, NU.nl, VoetbalPrimeur | Read politely, cached 15 minutes. |
+| **Google News RSS** | Tops the feed up with publishers nobody else indexes | UK edition on purpose: a US edition returns gridiron for "football". It carries no picture for any item, so it is only ever used to fill the places the feeds below cannot. |
+| **Publisher RSS** | The feed itself, one per competition plus six global: BBC Sport (per league), Sky Sports, MARCA, 90min, Football365, FourFourTwo, Football España, Football Italia, Bundesliga, RMC Sport, NU.nl, VoetbalPrimeur | Every feed here was picked for two things: it answers us, and it attaches a picture to each item. Read politely, cached 15 minutes. |
 | **ClubElo** | Optional cross-check on team strength | Plain HTTP and frequently unreachable, so the model never depends on it — we compute our own Elo from match history instead. |
 
 > ⚠️ ESPN's API is unofficial and can change shape without notice. Everything it
@@ -71,6 +71,36 @@ npm run probe
 
 It hits every source once, prints a sample of what came back, and exits
 non-zero if anything the app genuinely needs has broken.
+
+### The news feed
+
+Three rules, all of them measured rather than assumed.
+
+**Every headline has a picture.** On 2026-12-10 a league-filtered feed came
+back with four pictures in thirty-six headlines for La Liga, and one in
+thirty-six for Ligue 1, because those feeds were mostly Google News and Google
+News RSS carries no image at all. Each competition now leads with publisher
+feeds that do, and Google only fills what is left over. Measured again after:
+
+```
+all                 40 items   40 with a picture
+premier-league      36 items   36
+champions-league    36 items   36
+la-liga             36 items   36
+serie-a             36 items   35
+bundesliga          36 items   36
+ligue-1             36 items   36
+eredivisie          36 items   36
+```
+
+**The picture is the real one, not the thumbnail.** Feeds hand over a crop:
+Football365's is 150×150 and 8.7 kB, the file it was cut from is 139 kB. The
+large URL is predictable from the small one, so we ask for that instead. Same
+for the BBC, whose width sits in the path.
+
+**No publisher owns the page.** Sorting purely by recency gave RMC thirty of
+thirty-six Ligue 1 headlines. The feed now interleaves: recency still decides,
+but a source that has just filled the row above waits for the next one.
 
 ### While a match is live
 

@@ -140,7 +140,7 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
           {prediction.live && (
-            <Card className="border-neon/25">
+            <Card className="!border-live/25">
               <CardHeader
                 title="Live right now"
                 meta={<LiveDot label={match.clock ?? `${prediction.live.minute}'`} />}
@@ -262,7 +262,7 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
           </Card>
 
           <Suspense fallback={<Card><SkeletonRows rows={3} height="h-14" /></Card>}>
-            <RelatedNews home={match.home.name} away={match.away.name} />
+            <RelatedNews leagueId={match.leagueId} home={match.home.name} away={match.away.name} />
           </Suspense>
 
           <Suspense fallback={<Card><SkeletonRows rows={3} height="h-10" /></Card>}>
@@ -371,7 +371,7 @@ function FormLine({ team, results, ppg }: { team: Match['home']; results: ('W' |
 
 function SplitLine({ label, split }: { label: string; split: { played: number; pointsPerGame: number; goalsForPerGame: number; goalsAgainstPerGame: number } }) {
   if (!split.played) {
-    return <p className="py-1 text-[12px] text-faint">{label} — not enough matches yet</p>;
+    return <p className="py-1 text-[12px] text-faint">{label}: not enough matches yet</p>;
   }
   return (
     <div className="flex items-baseline justify-between gap-3 py-1">
@@ -561,8 +561,16 @@ async function OddsSection({
   );
 }
 
-async function RelatedNews({ home, away }: { home: string; away: string }) {
-  const items = await soft(() => matchNews(home, away, 4), [], 'match news');
+async function RelatedNews({
+  leagueId,
+  home,
+  away,
+}: {
+  leagueId: LeagueId;
+  home: string;
+  away: string;
+}) {
+  const items = await soft(() => matchNews(leagueId, home, away, 5), [], 'match news');
   if (!items.length) return null;
   return (
     <Card>

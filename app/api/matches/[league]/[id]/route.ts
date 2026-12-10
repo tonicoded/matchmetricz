@@ -51,7 +51,7 @@ export async function GET(_request: Request, { params }: { params: { league: str
         }))
       : summary.h2h;
 
-  const news = await soft(() => matchNews(match!.home.name, match!.away.name, 5), [], 'match news');
+  const news = await soft(() => matchNews(match!.leagueId, match!.home.name, match!.away.name, 5), [], 'match news');
 
   return ok(
     {
