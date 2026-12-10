@@ -129,7 +129,7 @@ export function NewsLead({ item, tall = false }: { item: NewsItem; tall?: boolea
           {item.title}
         </span>
         {item.description && (
-          <span className="mt-2 line-clamp-2 block text-[13px] leading-relaxed text-muted">
+          <span className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-muted">
             {item.description}
           </span>
         )}
@@ -152,10 +152,38 @@ export function NewsCard({ item }: { item: NewsItem }) {
     >
       <Shot item={item} sizes="(max-width: 768px) 100vw, 33vw" className="aspect-[16/9] w-full" />
       <span className="flex flex-1 flex-col p-3.5">
-        <span className="line-clamp-3 block text-[13.5px] font-semibold leading-[1.35] text-chalk">
+        <span className="line-clamp-3 text-[13.5px] font-semibold leading-[1.35] text-chalk">
           {item.title}
         </span>
         <span className="mt-auto block pt-3">
+          <Byline item={item} />
+        </span>
+      </span>
+    </a>
+  );
+}
+
+/** The dashboard's single story: picture beside the headline, with the
+ *  standfirst that the feeds already give us. */
+export function NewsFeature({ item }: { item: NewsItem }) {
+  return (
+    <a
+      href={item.url}
+      target="_blank"
+      rel="noreferrer noopener"
+      className={`${LINK} group flex gap-3.5 rounded-[var(--r-md)] p-2 transition-colors hover:bg-white/[0.035]`}
+    >
+      <Shot item={item} sizes="200px" className="aspect-[4/3] w-[136px] shrink-0 self-start rounded-[11px]" />
+      <span className="flex min-w-0 flex-1 flex-col py-0.5">
+        <span className="line-clamp-2 text-[13.5px] font-semibold leading-[1.32] text-chalk">
+          {item.title}
+        </span>
+        {item.description && (
+          <span className="mt-1.5 line-clamp-2 text-[12px] leading-snug text-muted">
+            {item.description}
+          </span>
+        )}
+        <span className="mt-auto block pt-2">
           <Byline item={item} />
         </span>
       </span>
@@ -174,7 +202,7 @@ export function NewsRow({ item }: { item: NewsItem }) {
     >
       <Shot item={item} sizes="96px" className="aspect-[4/3] w-[92px] shrink-0 rounded-[9px]" />
       <span className="min-w-0 flex-1 py-0.5">
-        <span className="line-clamp-2 block text-[12.5px] font-medium leading-[1.36] text-silver transition-colors group-hover:text-chalk">
+        <span className="line-clamp-2 text-[12.5px] font-medium leading-[1.36] text-silver transition-colors group-hover:text-chalk">
           {item.title}
         </span>
         <span className="mt-1.5 block">

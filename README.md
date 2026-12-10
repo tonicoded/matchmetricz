@@ -21,12 +21,14 @@ cache and throttle on our side so the browser never touches a third party.
 
 | Page | What it does |
 |---|---|
-| `/` | Hero, today's live or next fixtures, strongest calls, table widget, news |
+| `/` | Hero, featured fixture, sharpest reading on the board, strongest call per competition, news, coach preview, then today's live or next fixtures and the table |
+| `/scanner` | Every fixture in the next week. Press one and the scanner walks the model's six stages from 0 to 100%, then opens the full breakdown |
 | `/matches` | Fixtures and live scores by date and competition, with search |
 | `/match/[league]/[id]` | The core page: probabilities, predicted score, top 5 scorelines, O/U 2.5, BTTS, "why this prediction", both starting elevens drawn on a pitch, every bookmaker price beside the model's own, H2H, form, home/away splits |
 | `/predictions` | Every upcoming fixture, sortable by confidence or kickoff |
 | `/leagues` | Live standings per competition |
 | `/news` | Aggregated headlines from ESPN, Google News and publisher feeds |
+| `/coach` | AI Coach, as a preview. Written answers, real figures, nothing generated |
 | `/premium` | Subscription screen (presentational — payments are not connected) |
 | `/about-data` | Every source, what it is used for, and how the model works |
 
@@ -122,6 +124,43 @@ show you an *older* score than the card you came from. They now share a clock.
 in play. It calls `router.refresh()` every 20 seconds while the tab is visible,
 and once immediately when you come back to the tab, so a phone left in a pocket
 costs nothing and shows the current score the moment you look at it.
+
+---
+
+## The scanner, and the coach
+
+Both are animations in front of work that has already happened, and both say
+so on the page.
+
+The prediction is computed on the server and cached long before anyone presses
+anything, so a progress bar wired to a real fetch would finish in 40ms on a
+warm cache and sit at nine seconds on a cold one. That is the one thing a
+progress bar must never do. So the stages are named after the stages the model
+genuinely runs, in the order it runs them, weighted by how long each takes
+cold, and the page it opens is the real output. `components/ramp.ts` holds the
+curve; both surfaces use it.
+
+The coach is a preview. Nothing calls a model. It replays written answers at
+typing speed, and every number inside them is read off the real prediction for
+the fixture you picked, so the demo cannot contradict the model sitting beside
+it. The input says free typing is not wired up, because a chat box that
+invents football facts and does not admit it is the worst thing this could
+ship.
+
+### Two things the mock-up asked for that are not here
+
+The layout this follows had a **"+78% prediction accuracy"** tile. That is not
+a number this app has. The measured figure is 52.5% against the closing
+market's 53.5%, and a win rate on a dashboard reads as a promise. The card
+keeps its place and reports something real instead: the biggest gap between us
+and the bookmakers, or when nothing on the board is priced yet, the model's
+own sharpest call.
+
+It also had an **account avatar and a light/dark switch**. There are no
+accounts for an avatar to belong to and there is no light theme to switch to.
+A control that does nothing is worse than no control. The bell stayed, because
+it could be made to mean something: the badge is the number of matches in
+progress right now.
 
 ---
 
@@ -374,6 +413,10 @@ lib/
     backtest.ts       walk-forward evaluation
   pitch.ts            team sheet -> coordinates, and kit colours
 components/           presentational only; no data fetching
+  ramp.ts             the 0 -> 100% curve the scanner and coach share
+  ScanOverlay.tsx     the scan itself: named stages over work already done
+  Coach.tsx           the coach's script and typewriter
+  CoachConsole.tsx    the same, full page, with a fixture picker
 scripts/
   probe-sources.ts    health check for every source
   backtest.ts         printed metrics per league
