@@ -15,11 +15,18 @@ import { soft } from '@/lib/providers/http';
 import { matchSummary, oddsBoard, scoreboard, standings } from '@/lib/providers/espn';
 import { matchNews } from '@/lib/providers/news';
 import { contextFor, predictForMatch } from '@/lib/model/engine';
-import { formOf, headToHead, venueSplit } from '@/lib/model/features';
-import { displayName } from '@/lib/providers/names';
+import { formOf, headToHead, mergeMeetings, tallyMeetings, venueSplit } from '@/lib/model/features';
+import type { H2HMeeting } from '@/lib/model/features';
+import { teamKey } from '@/lib/providers/names';
+import { history } from '@/lib/providers/history';
 import type { LeagueId, Match, Prediction } from '@/lib/types';
 
 export const revalidate = 60;
+
+/** Seasons of league CSV read for the head-to-head list. A decade: enough for
+ *  roughly twenty meetings between two settled clubs, and past that the sides
+ *  share no players with the ones taking the field. */
+const H2H_SEASONS = 10;
 export const maxDuration = 60;
 
 interface Params {
@@ -62,7 +69,17 @@ async function loadMatch(leagueId: LeagueId, id: string) {
 
   const prediction = predictForMatch(context, match, { market: summary.odds, kickoff });
 
-  const h2h = headToHead(context.matches, match.home.id, match.away.id, kickoff);
+  // The fit reads three seasons; that window is measured and stays put. Head
+  // to head is a *display*, and three seasons of it is two meetings for most
+  // pairs — so it gets its own, far deeper read of the same free CSVs. The
+  // extra seasons are finished and cached for a week, and they are fetched in
+  // parallel, so the deeper window costs about as long as the shallow one.
+  const deep = await soft(
+    () => history(leagueId, H2H_SEASONS),
+    context.matches,
+    `h2h history ${leagueId}`,
+  );
+  const h2h = headToHead(deep, match.home.id, match.away.id, kickoff, Number.MAX_SAFE_INTEGER);
 
   return {
     match,
@@ -198,7 +215,7 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
           <Suspense
             fallback={
               <Card>
-                <CardHeader title="The bookmakers" />
+                <CardHeader title="Against the market" />
                 <SkeletonRows rows={3} height="h-12" />
               </Card>
             }
@@ -233,6 +250,7 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
               own={h2h}
               espn={espnH2h}
               homeId={match.home.id}
+              awayId={match.away.id}
               homeName={match.home.shortName}
               awayName={match.away.shortName}
             />
@@ -253,7 +271,7 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
         <time dateTime={prediction.generatedAt} suppressHydrationWarning>
           {new Date(prediction.generatedAt).toLocaleString()}
         </time>
-        . These are statistical estimates, not betting advice.
+        . These are statistical estimates.
       </p>
     </div>
   );
@@ -358,41 +376,104 @@ function SplitLine({ label, split }: { label: string; split: { played: number; p
   );
 }
 
+/** Every meeting in this list is between these two clubs, so both sides are
+ *  named from the fixture itself. Resolving each source's own spelling instead
+ *  put "Leeds United" on one row and "Leeds" on the eight below it. */
+interface Sides {
+  homeId: string;
+  awayId: string;
+  homeName: string;
+  awayName: string;
+}
+
+/** Turns one of our own historical rows into a meeting oriented to this
+ *  fixture: whoever was at home that day is not who is at home today. */
+function fromHistory(
+  meetings: ReturnType<typeof headToHead>['meetings'],
+  sides: Sides,
+): H2HMeeting[] {
+  return meetings.map((m) => {
+    const hosted = m.homeTeam === sides.homeId;
+    const ours = hosted ? m.homeGoals : m.awayGoals;
+    const theirs = hosted ? m.awayGoals : m.homeGoals;
+    return {
+      date: m.date,
+      homeName: hosted ? sides.homeName : sides.awayName,
+      awayName: hosted ? sides.awayName : sides.homeName,
+      homeGoals: m.homeGoals,
+      awayGoals: m.awayGoals,
+      result: ours > theirs ? 'home' : ours < theirs ? 'away' : 'draw',
+    } satisfies H2HMeeting;
+  });
+}
+
+/** The same for a row that arrived as two names rather than two ids.
+ *
+ *  `teamKey` is the function that produced our ids in the first place, so
+ *  running a published name back through it is how the two sources are
+ *  reconciled. A name it cannot place keeps its own spelling and leaves
+ *  `result` unset: the meeting is still listed, it just does not move the
+ *  tally rather than being counted the wrong way round. */
+function fromNames(
+  meetings: { date: string; homeName: string; awayName: string; homeGoals: number; awayGoals: number }[],
+  sides: Sides,
+): H2HMeeting[] {
+  return meetings.map((m) => {
+    const home = teamKey(m.homeName);
+    const away = teamKey(m.awayName);
+    const hosted = home === sides.homeId && away === sides.awayId;
+    const visited = home === sides.awayId && away === sides.homeId;
+    if (!hosted && !visited) return { ...m };
+
+    const ours = hosted ? m.homeGoals : m.awayGoals;
+    const theirs = hosted ? m.awayGoals : m.homeGoals;
+    return {
+      ...m,
+      homeName: hosted ? sides.homeName : sides.awayName,
+      awayName: hosted ? sides.awayName : sides.homeName,
+      result: ours > theirs ? 'home' : ours < theirs ? 'away' : 'draw',
+    } satisfies H2HMeeting;
+  });
+}
+
 function H2H({
-  own, espn, homeId, homeName, awayName,
+  own, espn, homeId, awayId, homeName, awayName,
 }: {
   own: ReturnType<typeof headToHead>;
   espn: { date: string; homeName: string; awayName: string; homeGoals: number; awayGoals: number }[];
   homeId: string;
+  awayId: string;
   homeName: string;
   awayName: string;
 }) {
-  const meetings = own.played
-    ? own.meetings.map((m) => ({
-        date: m.date,
-        homeName: displayName(m.homeTeam),
-        awayName: displayName(m.awayTeam),
-        homeGoals: m.homeGoals,
-        awayGoals: m.awayGoals,
-        homeIsThisHome: m.homeTeam === homeId,
-      }))
-    : espn.map((m) => ({ ...m, homeIsThisHome: true }));
+  // Both sources, not one or the other. The CSVs go back a decade but only
+  // cover domestic football; the API has this season including the European
+  // rounds. A Champions League tie needs the second, a league derby the first.
+  const sides = { homeId, awayId, homeName, awayName };
+  const meetings = mergeMeetings(fromHistory(own.meetings, sides), fromNames(espn, sides));
+  const tally = tallyMeetings(meetings);
 
   if (!meetings.length) {
-    return <Empty title="No recent meetings" detail="These two have not met in the history we hold." />;
+    return <Empty title="No recorded meetings" detail="These two have not met in the history we hold." />;
   }
+
+  const oldest = meetings[meetings.length - 1]?.date;
+  const since = oldest ? new Date(oldest).getUTCFullYear() : undefined;
 
   return (
     <div>
-      {own.played > 0 && (
+      {tally.counted > 0 && (
         <div className="flex items-center gap-2 px-4 pt-3.5 sm:px-5">
-          <Tally label={homeName} value={own.homeWins} tone="neon" />
-          <Tally label="Draws" value={own.draws} tone="muted" />
-          <Tally label={awayName} value={own.awayWins} tone="silver" />
+          <Tally label={homeName} value={tally.homeWins} tone="neon" />
+          <Tally label="Draws" value={tally.draws} tone="muted" />
+          <Tally label={awayName} value={tally.awayWins} tone="silver" />
         </div>
       )}
-      <ul className="mt-1 divide-y divide-line">
-        {meetings.slice(0, 8).map((meeting, index) => (
+
+      {/* Every meeting we hold, not a truncated five. Past a dozen the list
+          scrolls rather than pushing the rest of the page down a screen. */}
+      <ul className="mt-1 max-h-[430px] divide-y divide-line overflow-y-auto">
+        {meetings.map((meeting, index) => (
           <li key={`${meeting.date}-${index}`} className="flex items-center gap-3 px-4 py-2.5 text-[12.5px] sm:px-5">
             <time
               dateTime={meeting.date}
@@ -409,9 +490,12 @@ function H2H({
           </li>
         ))}
       </ul>
+
       <p className="border-t border-line px-4 py-2.5 text-[11px] leading-relaxed text-faint sm:px-5">
-        Head to head is a small input on purpose: squads turn over, and older meetings are weighted
-        down sharply.
+        {meetings.length} {meetings.length === 1 ? 'meeting' : 'meetings'}
+        {since ? ` since ${since}` : ''}, from ten seasons of league results combined with the cup
+        and European meetings the match feed carries. Head to head is a small input on purpose:
+        squads turn over, and older meetings are weighted down sharply.
       </p>
     </div>
   );
@@ -458,8 +542,8 @@ async function OddsSection({
   return (
     <Card>
       <CardHeader
-        title="The bookmakers"
-        meta={<span className="chip !text-[10.5px]">{books.length === 1 ? '1 book' : `${books.length} books`}</span>}
+        title="Against the market"
+        meta={<span className="chip !text-[10.5px]">{books.length === 1 ? '1 price' : `${books.length} prices`}</span>}
       />
       <OddsBoardPanel
         board={{ books, fetchedAt: board.fetchedAt }}

@@ -24,8 +24,8 @@ const SOURCES = [
   {
     name: 'ESPN entity API',
     url: 'https://sports.core.api.espn.com',
-    used: 'Every bookmaker price on a fixture rather than the single one the site API hands back, with each book\u2019s own notation and its over/under line. Two books is typical; some competitions carry one.',
-    terms: 'Same family as the above and just as undocumented. We take prices only \u2014 the feed also carries affiliate bet-slip links for every price, and those are dropped on the floor.',
+    used: 'Every bookmaker price on a fixture rather than the single one the site API hands back, with each book\u2019s own notation and its over/under line. Two prices is typical; some competitions carry one.',
+    terms: 'Same family as the above and just as undocumented. Two things it gives us that we do not pass on: the name of the firm behind each price, and the affiliate bet-slip link attached to it. Prices are shown numbered by margin, which keeps the comparison a readout rather than a shop window.',
     critical: false,
   },
   {

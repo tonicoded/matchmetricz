@@ -1,9 +1,11 @@
-/** What the bookmakers are charging, beside what the model thinks.
+/** What the market is charging, beside what the model thinks.
  *
  *  Prices as published, the margin each book is taking, and the price our own
- *  probability implies. No affiliate links and no bet-slip deep links: the
- *  feed offers both and we drop them, because a page that routes you to a
- *  stake is a different kind of product to this one.
+ *  probability implies. Two things the feed offers and this panel does not
+ *  pass on: the name of the firm behind each price, and the bet-slip link
+ *  attached to it. Both would turn a model readout into a shop window, and
+ *  this is a statistics site. A book is identified by its position — Book 1
+ *  is whichever is taking the smallest margin.
  */
 
 import type { MarketOdds, Match, OddsBoard, Prediction } from '@/lib/types';
@@ -200,6 +202,11 @@ export function OddsBoardPanel({
               <tr key={book.source} className="border-t border-line">
                 <td className="px-3 py-2 text-[12px] font-medium text-silver sm:px-4">
                   {book.source}
+                  {book.inPlay && (
+                    <span className="ml-1.5 align-middle text-[10px] font-normal text-faint">
+                      in-play
+                    </span>
+                  )}
                 </td>
                 {OUTCOMES.map((key) => (
                   <PriceCell
@@ -247,12 +254,13 @@ export function OddsBoardPanel({
 
       <p className="border-t border-line px-3 py-3 text-[11.5px] leading-relaxed text-faint sm:px-4">
         {books.length === 1
-          ? `One book is all the free feed carries on this fixture: ${sharpest.source}.`
-          : `${books.length} books, best price per outcome highlighted.`}{' '}
-        Margin is what the book keeps — the three prices add up to more than a certainty by that
-        much. The model&apos;s row is its break-even price, and the comparison strips the margin
-        out of {sharpest.source} first, so the two sit in the same units. A gap is not a tip: the
-        closing line is usually the sharper number, and our own backtest says so.
+          ? 'One price is all the free feed carries on this fixture.'
+          : `${books.length} prices, longest on each outcome highlighted.`}{' '}
+        Books are numbered by margin rather than named — margin being what the book keeps, the
+        amount by which its three prices add up to more than a certainty. The model&apos;s row is
+        its break-even price, and the comparison strips that margin out of Book 1 first so the two
+        sit in the same units. A gap is not a finding: the closing market is usually the sharper
+        forecaster, and our own backtest says so.
       </p>
     </div>
   );

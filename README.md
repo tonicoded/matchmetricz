@@ -283,15 +283,19 @@ make the published track record meaningless.
 
 ---
 
-## Responsible use
+## What this is, and what it is not
 
-MatchMetricz publishes statistical estimates, **not betting advice**. A
-probability is not a prediction of what will happen, and the model is beaten by
-the closing market more often than it beats it.
+MatchMetricz is a statistics site: it models football results and publishes how
+well it does. A probability is not a prediction of what will happen — it is how
+often an outcome lands over many matches — and the track record measures
+whether ours hold up. The model is beaten by the closing market more often than
+it beats it, which the track record also says.
 
-**18+.** Gambling can be addictive. Help is free and confidential:
-[Loket Kansspel](https://www.loketkansspel.nl) / 0800-2000 (Netherlands),
-[BeGambleAware](https://www.begambleaware.org) (UK).
+Bookmaker prices appear because they are the sharpest public forecast there is,
+and the point of the comparison is to show where the model disagrees with it.
+What does not appear: the name of the firm behind any price, and the bet-slip
+link the feed attaches to every one of them. Books are numbered by margin. That
+keeps the page a readout rather than a shop window.
 
 ---
 

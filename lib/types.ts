@@ -90,7 +90,12 @@ export interface Standings {
 }
 
 export interface MarketOdds {
+  /** A position, never an operator: "Book 1", "Book 2", or "Market" when
+   *  there is only one. The firm behind a price is read but never published. */
   source: string;
+  /** True for an operator's in-play line, which is not comparable with a
+   *  pre-match one and is labelled as such. */
+  inPlay?: boolean;
   /** Decimal odds as published. */
   home?: number;
   draw?: number;

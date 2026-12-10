@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fitLeague, expectedGoals } from '../lib/model/dixon-coles';
 import { buildElo, eloExpectation, ratingOf } from '../lib/model/elo';
-import { formOf, headToHead, restDays, tableBefore, venueSplit } from '../lib/model/features';
+import { formOf, headToHead, mergeMeetings, restDays, tableBefore, tallyMeetings, venueSplit } from '../lib/model/features';
 import { blend } from '../lib/model/blend';
 import type { HistoricalMatch } from '../lib/types';
 
@@ -210,5 +210,60 @@ describe('blend', () => {
         result.topScorelines[i].probability,
       );
     }
+  });
+});
+
+describe('merging head-to-head sources', () => {
+  const meeting = (date: string, homeGoals = 1, awayGoals = 0) => ({
+    date,
+    homeName: 'A',
+    awayName: 'B',
+    homeGoals,
+    awayGoals,
+    result: 'home' as const,
+  });
+
+  it('keeps what only the second source has', () => {
+    const merged = mergeMeetings(
+      [meeting('2024-05-01T12:00:00Z')],
+      [meeting('2026-02-18T20:00:00Z')],
+    );
+    expect(merged).toHaveLength(2);
+  });
+
+  it('counts one match once when the two sources stamp it differently', () => {
+    // Our CSVs stamp noon UTC; the API gives the real kick-off, which for a
+    // late Sunday fixture can land on the next calendar day.
+    const merged = mergeMeetings(
+      [meeting('2025-03-16T12:00:00Z')],
+      [meeting('2025-03-16T23:30:00Z')],
+    );
+    expect(merged).toHaveLength(1);
+  });
+
+  it('does not merge two legs of a tie played a week apart', () => {
+    const merged = mergeMeetings(
+      [meeting('2025-03-05T20:00:00Z')],
+      [meeting('2025-03-12T20:00:00Z')],
+    );
+    expect(merged).toHaveLength(2);
+  });
+
+  it('orders newest first and drops unparseable dates', () => {
+    const merged = mergeMeetings(
+      [meeting('2020-01-01T12:00:00Z'), meeting('2026-01-01T12:00:00Z')],
+      [meeting('not a date')],
+    );
+    expect(merged.map((m) => m.date.slice(0, 4))).toEqual(['2026', '2020']);
+  });
+
+  it('tallies only the meetings it could orient', () => {
+    const tally = tallyMeetings([
+      meeting('2026-01-01T12:00:00Z'),
+      { ...meeting('2025-01-01T12:00:00Z'), result: undefined },
+    ]);
+    expect(tally.played).toBe(2);
+    expect(tally.counted).toBe(1);
+    expect(tally.homeWins).toBe(1);
   });
 });

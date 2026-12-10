@@ -238,3 +238,64 @@ export function tableBefore(matches: HistoricalMatch[], asOf: Date): Map<string,
     ]),
   );
 }
+
+/* ----------------------------------------------------- merging H2H sources */
+
+/** One past meeting, already oriented to the fixture being viewed. */
+export interface H2HMeeting {
+  date: string;
+  homeName: string;
+  awayName: string;
+  homeGoals: number;
+  awayGoals: number;
+  /** Which side of *this* fixture it went to, where the names resolved. */
+  result?: 'home' | 'draw' | 'away';
+}
+
+/** Two meetings cannot be 36 hours apart, so anything closer than that is the
+ *  same match seen twice. Comparing calendar days is not enough on its own:
+ *  our CSVs stamp a match at noon UTC while the API gives the real kick-off,
+ *  and a late Sunday night fixture lands either side of midnight. */
+const SAME_MATCH_MS = 36 * 3_600_000;
+
+/** Everything both sources know, counted once.
+ *
+ *  The league CSVs go back years but only cover domestic competition; the API
+ *  carries the current season including the European rounds the CSVs will
+ *  never have. Taking one or the other throws away whichever half the reader
+ *  was looking for, which is why a Champions League tie used to show a single
+ *  meeting. `primary` wins a tie, since it is the source whose team ids we
+ *  resolved rather than matched by name. */
+export function mergeMeetings(primary: H2HMeeting[], secondary: H2HMeeting[]): H2HMeeting[] {
+  const kept: H2HMeeting[] = [];
+  const times: number[] = [];
+
+  for (const meeting of [...primary, ...secondary]) {
+    const at = new Date(meeting.date).getTime();
+    if (!Number.isFinite(at)) continue;
+    if (times.some((seen) => Math.abs(seen - at) < SAME_MATCH_MS)) continue;
+    times.push(at);
+    kept.push(meeting);
+  }
+
+  return kept.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+}
+
+/** Win, draw and loss counts for the home side of the fixture being viewed.
+ *  Meetings whose sides we could not identify are listed but not counted. */
+export function tallyMeetings(meetings: H2HMeeting[]) {
+  let homeWins = 0;
+  let draws = 0;
+  let awayWins = 0;
+  let goals = 0;
+  let counted = 0;
+  for (const meeting of meetings) {
+    goals += meeting.homeGoals + meeting.awayGoals;
+    if (!meeting.result) continue;
+    counted += 1;
+    if (meeting.result === 'home') homeWins += 1;
+    else if (meeting.result === 'draw') draws += 1;
+    else awayWins += 1;
+  }
+  return { played: meetings.length, counted, homeWins, draws, awayWins, goals };
+}

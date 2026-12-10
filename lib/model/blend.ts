@@ -233,7 +233,9 @@ export function blend(input: BlendInput): BlendResult {
         key: 'market',
         label: 'Market price',
         supremacy: 0,
-        detail: `${input.market?.source ?? 'Bookmaker'} implies ${(marketVector[0] * 100).toFixed(0)}% / ${(
+        // No operator name here either: the sentence says what the market
+        // implies, not who is quoting it.
+        detail: `The market implies ${(marketVector[0] * 100).toFixed(0)}% / ${(
           marketVector[1] * 100
         ).toFixed(0)}% / ${(marketVector[2] * 100).toFixed(0)}% once the margin is removed.`,
       },

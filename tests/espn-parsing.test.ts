@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moneylineToDecimal, parseOdds, removeMargin, scoreboardMonth } from '../lib/providers/espn';
+import { matchSummary, moneylineToDecimal, oddsBoard, parseOdds, removeMargin, scoreboardMonth } from '../lib/providers/espn';
 
 describe('odds conversion', () => {
   it('converts American moneylines to decimal odds', () => {
@@ -106,4 +106,41 @@ describe('bookmaker blocks', () => {
     ).toBeUndefined();
     expect(parseOdds(undefined)).toBeUndefined();
   });
+});
+
+describe('operator names stay inside the provider', () => {
+  const online = process.env.OFFLINE !== '1';
+  // Any firm the feed has been seen to name. The point of the test is that a
+  // new one appearing in the feed cannot reach the page either, since what we
+  // publish is a position, never a name.
+  const BRANDS = /draftkings|bet ?365|caesars|espn bet|fanduel|betmgm|unibet|william hill|pinnacle|bwin/i;
+
+  it.runIf(online)(
+    'labels books by margin rank, and never by who is quoting',
+    async () => {
+      const now = new Date();
+      const fixtures = await scoreboardMonth('premier-league', now.getUTCFullYear(), now.getUTCMonth());
+      const withId = fixtures.find((m) => m.id);
+      if (!withId) return;
+
+      const board = await oddsBoard('premier-league', withId.id);
+      for (const book of board.books) {
+        expect(book.source).toMatch(/^Book \d+$/);
+      }
+      expect(JSON.stringify(board)).not.toMatch(BRANDS);
+    },
+    30_000,
+  );
+
+  it.runIf(online)('gives the single summary price a neutral label', async () => {
+    const now = new Date();
+      const fixtures = await scoreboardMonth('premier-league', now.getUTCFullYear(), now.getUTCMonth());
+    const withId = fixtures.find((m) => m.id);
+    if (!withId) return;
+
+    const summary = await matchSummary('premier-league', withId.id);
+    if (!summary.odds) return;
+    expect(summary.odds.source).toBe('Market');
+    expect(JSON.stringify(summary.odds)).not.toMatch(BRANDS);
+  }, 30_000);
 });

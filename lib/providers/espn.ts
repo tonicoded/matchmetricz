@@ -685,7 +685,10 @@ function parseSeasonSeries(blocks: z.infer<typeof SummarySchema>['seasonseries']
       });
     }
   }
-  return out.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
+  // No cap worth the name: this block only ever carries the current season's
+  // series between the two sides, and the page merges it with a decade of
+  // league results rather than choosing between them.
+  return out.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 60);
 }
 
 export async function matchSummary(leagueId: LeagueId, eventId: string): Promise<MatchSummary> {
@@ -708,11 +711,13 @@ export async function matchSummary(leagueId: LeagueId, eventId: string): Promise
     : undefined;
 
   const oddsBlock = parsed.data.pickcenter?.[0] ?? parsed.data.odds?.[0] ?? undefined;
+  // One price, unnamed for the same reason as the board below.
+  const price = parseOdds(oddsBlock);
   const gameInfo = parsed.data.gameInfo as Record<string, any> | undefined;
 
   return {
     match: headerEvent?.success ? toMatch(headerEvent.data, leagueId) : null,
-    odds: parseOdds(oddsBlock),
+    odds: price ? { ...price, source: 'Market' } : undefined,
     lineups: parseLineups(parsed.data.rosters),
     h2h: parseSeasonSeries(parsed.data.seasonseries),
     form: parseLastFive(parsed.data.lastFiveGames),
@@ -727,22 +732,25 @@ const BoardSchema = z
   .object({ items: z.array(z.record(z.unknown())).optional() })
   .passthrough();
 
-/** House style for book names the feed writes its own way. */
-const BOOK_NAMES: Record<string, string> = {
-  'bet 365': 'Bet365',
-  'bet365': 'Bet365',
-  'caesars sportsbook': 'Caesars',
-  'espn bet': 'ESPN BET',
-};
+/** Operator names never leave this module.
+ *
+ *  The feed names the firm behind every price. We do not print it: this is a
+ *  statistics site, and a table of branded sportsbooks turns a model readout
+ *  into a shop window. The name is still read here, because two entries from
+ *  the same firm — its pre-match line and its in-play line — have to be told
+ *  apart and only the name does that. What leaves is a position: Book 1 is
+ *  simply whichever is taking the smallest margin.
+ */
+function rawBookName(block: Record<string, unknown>): string {
+  const provider = (block.provider as Record<string, unknown> | undefined)?.name;
+  return typeof provider === 'string' ? provider.trim() : '';
+}
 
-/** The feed appends " - Live Odds" to a book's in-play line, which is a
- *  sentence where a name should be. The distinction matters — an in-play
- *  price is not comparable to a pre-match one — so it is kept, shorter. */
-function bookName(raw: string): string {
-  const live = / - live odds$/i.test(raw);
-  const base = raw.replace(/ - live odds$/i, '').trim();
-  const name = BOOK_NAMES[base.toLowerCase()] ?? base;
-  return live ? `${name} (live)` : name;
+/** The feed appends " - Live Odds" to an operator's in-play line. That
+ *  distinction is real and worth keeping — an in-play price is not comparable
+ *  to a pre-match one — so it survives as a flag rather than as a name. */
+function isInPlayLine(raw: string): boolean {
+  return / - live odds$/i.test(raw);
 }
 
 /** Every book the feed carries on one fixture.
@@ -771,15 +779,19 @@ export async function oddsBoard(leagueId: LeagueId, eventId: string): Promise<Od
   for (const item of parsed.data.items ?? []) {
     const price = parseOdds(item);
     if (!price) continue;
-    const source = bookName(price.source);
-    if (seen.has(source.toLowerCase())) continue;
-    seen.add(source.toLowerCase());
-    books.push({ ...price, source });
+    const raw = rawBookName(item);
+    if (raw && seen.has(raw.toLowerCase())) continue;
+    if (raw) seen.add(raw.toLowerCase());
+    books.push({ ...price, source: '', inPlay: isInPlayLine(raw) });
   }
 
   // Tightest margin first: the book giving back the most is the one worth
-  // reading, and it puts the sharpest number at the top of the panel.
+  // reading, and it puts the sharpest number at the top of the panel. It also
+  // decides the numbering, which is the only identity a reader gets.
   books.sort((a, b) => (a.overround ?? 99) - (b.overround ?? 99));
+  books.forEach((book, index) => {
+    book.source = `Book ${index + 1}`;
+  });
   return { books, fetchedAt: new Date().toISOString() };
 }
 
