@@ -107,7 +107,7 @@ async function main() {
   sweep('seasonbreak', [1, 0.92, 0.85, 0.75, 0.6, 0.45], (v) =>
     setFitDefaults({ seasonBreak: Number(v) }),
   );
-  sweep('market', [0, 0.3, 0.45, 0.55, 0.65, 0.75, 0.85, 1], (v) =>
+  sweep('market', [0, 0.3, 0.45, 0.55, 0.65, 0.7, 0.75, 0.85, 1], (v) =>
     setBlend({ marketWeight: Number(v) }),
   );
   sweep('prior', [40, 26, 16, 10, 6], (v) => setFitDefaults({ prior: Number(v) }));

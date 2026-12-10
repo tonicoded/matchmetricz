@@ -152,8 +152,10 @@ export default function AboutDataPage() {
             <p className="mt-2.5 text-[12.5px] leading-relaxed text-muted">
               Weighting the <span className="text-silver">market</span> more heavily does raise
               the score, and it keeps raising it all the way to a weight of 1, where the
-              prediction simply is the bookmaker&rsquo;s number. Where to stop is a judgement
-              about what this is for, not a measurement.
+              prediction simply is the bookmaker&rsquo;s number. It sits at{' '}
+              {BLEND.marketWeight}, which takes more than half of that on both windows and
+              still leaves the fit a quarter of the pool. Where exactly to stop above that is
+              a judgement about what this is for, not a measurement.
             </p>
             <p className="mt-2.5 text-[12.5px] leading-relaxed text-muted">
               <span className="text-silver">Starting elevens</span> are fetched and shown on every

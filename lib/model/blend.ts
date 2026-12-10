@@ -44,8 +44,14 @@ export const BLEND: {
   restPerDay: 0.008,
   /** Goal-supremacy per 10 league places of table separation. */
   tablePerTenPlaces: 0.05,
-  /** How much the margin-free market price counts in the final pool. */
-  marketWeight: 0.55,
+  /** How much the margin-free market price counts in the final pool.
+   *  Swept on two disjoint windows and monotonic all the way to 1, where the
+   *  prediction simply *is* the bookmaker's number. 0.75 takes more than half
+   *  the available gain on both windows (-0.0031 and -0.0013 Brier against
+   *  0.55) and still leaves the fit a quarter of the log-odds, which is the
+   *  part that reads a squad rather than a price. Only fixtures that are
+   *  actually priced are affected; an unpriced one is pure fit. */
+  marketWeight: 0.75,
   /** Shrink everything towards the base fit when the sample is thin. */
   minMatchesForFullWeight: 5,
   /** Final sharpening. Above 1 pushes probabilities away from a third each,

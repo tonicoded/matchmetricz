@@ -250,8 +250,25 @@ of extra fitting across all six leagues. This is now the default.
 **Weighting the market more heavily** raises the score, and keeps raising it
 monotonically all the way to a weight of 1, where the prediction simply *is*
 the bookmaker's number. That is not a bug in the sweep; it is the honest
-finding that this model does not beat the market. Where to stop is a product
-judgement about what the thing is for, not a measurement. It sits at 0.55.
+finding that this model does not beat the market.
+
+It now sits at **0.75**, raised from 0.55. The grid, both windows, Brier
+against 0.55:
+
+| weight | choose 24/25 | confirm 25/26 |
+|---|---|---|
+| 0 (no market) | +0.0122 | +0.0070 |
+| 0.55 | — | — |
+| 0.65 | −0.0016 | −0.0008 |
+| **0.75** | **−0.0031** | **−0.0013** |
+| 1 (the bookmaker) | −0.0059 | −0.0021 |
+
+0.75 takes more than half of everything on offer on both windows and still
+leaves the fit a quarter of the log-odds. Where exactly to stop above that is
+a product judgement rather than a measurement: at 1 there is no model left to
+show a reason for, and a fixture that nobody has priced yet — normal a week
+out — would have nothing behind it at all. Unpriced fixtures are unaffected
+either way; those are pure fit.
 
 **Starting elevens** are fetched and shown but do not move the probability.
 Pricing an absence needs a history of who started which match to test against,
@@ -274,9 +291,14 @@ Most recent full run — 2,689 matches, six leagues, five seasons of history:
 | | MatchMetricz | Bookmaker favourite |
 |---|---|---|
 | 1X2 correct | **52.8 %** | 53.5 % |
-| Brier score | 0.5843 | 0.5825 |
-| Log loss | 0.9814 | — |
+| Brier score | 0.5831 | 0.5825 |
+| Log loss | 0.9796 | — |
 | Always pick the home side | 43.4 % | |
+
+Six tenths of a thousandth of Brier separates the two now. The accuracy gap
+is 0.7pp against a standard error of about 1.0pp, so on this sample the right
+reading is that the model and the opening price are level, not that either
+beats the other.
 
 The comparison is against the **opening** price, not the close. That is the
 harder-to-flatter choice of the two available and the only honest one: the
