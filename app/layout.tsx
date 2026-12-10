@@ -24,16 +24,16 @@ const display = Archivo({
 export const metadata: Metadata = {
   metadataBase: new URL('https://matchmetricz.com'),
   title: {
-    default: 'MatchMetricz — Football Intelligence. Powered by Data.',
+    default: 'MatchMetricz · Who wins, how likely, and why',
     template: '%s · MatchMetricz',
   },
   description:
-    'Win, draw and loss probabilities for European football, built from a time-weighted Dixon-Coles goals model, Elo strength, form and market prices. Every prediction shows its reasoning.',
+    'Win, draw and loss chances for European football, from a time-weighted Dixon-Coles goals model, Elo strength, recent form and market prices. Every number shows its working.',
   applicationName: 'MatchMetricz',
   openGraph: {
-    title: 'MatchMetricz — Football Intelligence. Powered by Data.',
+    title: 'MatchMetricz · Who wins, how likely, and why',
     description:
-      'Probabilities, predicted scorelines and a plain-language "why" for every fixture in Europe’s top leagues.',
+      'Chances, predicted scores and the reasons behind them, for every match in Europe’s biggest leagues.',
     type: 'website',
     siteName: 'MatchMetricz',
   },
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#010200',
+  themeColor: '#000100',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',

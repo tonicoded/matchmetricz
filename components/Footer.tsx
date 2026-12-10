@@ -1,16 +1,16 @@
 import Link from 'next/link';
 
-/** Site footer: what the numbers are, where they came from, and the links to
- *  check both. MatchMetricz is a statistics site — it models football results
- *  and publishes how well it does — so the footer says that plainly rather
- *  than carrying the warnings a betting operator is required to show. */
+/** Site footer: what the numbers are and where to check them. This is a
+ *  statistics site, so the footer explains what a probability is rather than
+ *  carrying the warnings a betting operator has to show. */
 export function Footer() {
   return (
     <footer className="mt-10 border-t border-line px-4 py-7 sm:px-6">
       <div className="mx-auto flex max-w-shell flex-col gap-5">
         <p className="max-w-3xl text-[12px] leading-relaxed text-muted">
-          MatchMetricz publishes statistical estimates. A probability is not a prediction of what
-          will happen — it is how often an outcome lands across many matches.
+          These are probabilities, not calls. 70% means that if this match were played a hundred
+          times, we would expect that result in about seventy of them. Thirty times it goes the
+          other way, and that is the model working, not failing.
         </p>
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-faint">

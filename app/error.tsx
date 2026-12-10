@@ -12,8 +12,8 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
       <div>
         <p className="text-[15px] font-semibold text-chalk">Something went wrong</p>
         <p className="mx-auto mt-1.5 max-w-sm text-[12.5px] leading-relaxed text-muted">
-          One of the data sources answered in a way we did not expect. Trying again usually fixes
-          it — the page rebuilds from scratch.
+          A data source answered in a way we did not expect. Try again. The page rebuilds from
+          scratch, so it usually works the second time.
         </p>
       </div>
       <div className="flex flex-wrap justify-center gap-3">

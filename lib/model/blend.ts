@@ -111,8 +111,8 @@ function buildNudges(input: BlendInput): Nudge[] {
       key: 'form',
       label: 'Recent form',
       supremacy: formGap * BLEND.formPerPpg * confidenceScale(samples),
-      detail: `${input.homeForm.results.join('')} v ${input.awayForm.results.join('')} over the last ${samples} — ${
-        formGap > 0 ? 'the hosts' : 'the visitors'
+      detail: `${input.homeForm.results.join('')} v ${input.awayForm.results.join('')} over the last ${samples}. ${
+        formGap > 0 ? 'The hosts' : 'The visitors'
       } are picking up ${Math.abs(formGap).toFixed(2)} more points per game.`,
     });
   }

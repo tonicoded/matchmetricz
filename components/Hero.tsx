@@ -76,13 +76,13 @@ function FeaturedPanel({ featured }: { featured: FeaturedFixture }) {
           {live ? (
             <>
               <span className="relative flex h-2 w-2 items-center justify-center">
-                <span className="absolute h-2 w-2 animate-ping rounded-full bg-neon/60" />
-                <span className="relative h-[5px] w-[5px] rounded-full bg-neon" />
+                <span className="absolute h-2 w-2 animate-ping rounded-full bg-live/60" />
+                <span className="relative h-[5px] w-[5px] rounded-full bg-live" />
               </span>
-              <span className="eyebrow !text-neon">Live now</span>
+              <span className="eyebrow !text-live-soft">Live now</span>
             </>
           ) : (
-            <span className="eyebrow !text-neon">Biggest match next</span>
+            <span className="eyebrow !text-silver">Biggest match next</span>
           )}
         </span>
         <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-faint">
@@ -135,7 +135,7 @@ function FeaturedPanel({ featured }: { featured: FeaturedFixture }) {
         </p>
         <Link
           href={matchHref(match)}
-          className="focus-ring group inline-flex shrink-0 items-center gap-1 rounded-md text-[12px] font-semibold text-chalk transition-colors hover:text-neon"
+          className="focus-ring group inline-flex shrink-0 items-center gap-1 rounded-md text-[12px] font-semibold text-chalk transition-colors hover:text-silver"
         >
           Breakdown
           <IconArrow className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -178,7 +178,6 @@ export function Hero({
         }`}
       >
         <div className="flex flex-col justify-center px-5 pb-9 pt-10 sm:px-10 sm:pt-12 lg:py-11">
-          <p className="eyebrow">Football intelligence</p>
 
           {/* "MatchMetricz" is one unbreakable word that cannot wrap, so every
               size here has to fit the column it sits in, not the window. The
@@ -191,8 +190,8 @@ export function Hero({
           </h1>
 
           <p className="mt-5 max-w-[27rem] text-[14px] leading-relaxed text-silver sm:text-[15px]">
-            A probability, a predicted scoreline and the reasoning behind it — for every fixture in
-            Europe&rsquo;s top competitions.
+            Who wins, how likely it is, and what the model is looking at. Every match in Europe&rsquo;s
+            biggest leagues.
           </p>
 
           <div className="mt-7 flex flex-wrap items-center gap-2.5">
@@ -213,24 +212,15 @@ export function Hero({
         )}
       </div>
 
-      {/* Facts, not slogans. Every figure here is counted, never asserted. */}
-      <dl className="relative grid grid-cols-3 border-t border-line">
-        {[
-          { label: 'Fixtures modelled', value: String(fixtures) },
-          { label: 'Competitions', value: String(leagues) },
-          { label: 'Data sources', value: 'Free' },
-        ].map((item, index) => (
-          <div
-            key={item.label}
-            className={`px-4 py-4 sm:px-10 sm:py-5 ${index > 0 ? 'border-l border-line' : ''}`}
-          >
-            <dd className="stat text-[22px] text-chalk sm:text-[28px]">{item.value}</dd>
-            <dt className="mt-1.5 text-[11px] font-medium leading-tight text-muted sm:text-[12px]">
-              {item.label}
-            </dt>
-          </div>
-        ))}
-      </dl>
+      {/* One quiet line of counted facts. This was a three-cell stat strip, and
+          the third cell read "Data sources: Free" in a 28px figure, which is a
+          landing-page move, not a number anybody needed. */}
+      <p className="relative border-t border-line px-5 py-3.5 text-[12px] text-muted sm:px-10">
+        <span className="tabular font-semibold text-silver">{fixtures}</span> matches modelled right
+        now across <span className="tabular font-semibold text-silver">{leagues}</span>{' '}
+        competitions. No account, no paywall on any of it.
+      </p>
+
     </section>
   );
 }

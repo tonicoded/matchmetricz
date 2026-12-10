@@ -39,7 +39,7 @@ const SOURCES = [
     name: 'Google News RSS',
     url: 'https://news.google.com',
     used: 'Widens the news feed to every publisher indexing a league, and finds coverage of a specific fixture.',
-    terms: 'Public RSS. We show a headline, a source and a link — never the article body.',
+    terms: 'Public RSS. We show a headline, a source and a link. Never the article body.',
     critical: false,
   },
   {
@@ -53,7 +53,7 @@ const SOURCES = [
     name: 'ClubElo',
     url: 'http://api.clubelo.com',
     used: 'Optional cross-check on team strength.',
-    terms: 'Free, but plain HTTP and frequently unreachable — so the model never depends on it. We compute our own Elo ratings from match history instead, which is deterministic and can be replayed in the backtest.',
+    terms: 'Free, but plain HTTP and often unreachable, so the model never leans on it. We work out our own Elo from match history instead, which is deterministic and can be replayed in the backtest.',
     critical: false,
   },
 ];
@@ -63,7 +63,7 @@ export default function AboutDataPage() {
     <div className="mx-auto max-w-4xl">
       <PageHeader
         title="About the data"
-        subtitle="Every number in this app traces back to a free, public source. Here they all are, including the ones that let us down."
+        subtitle="Every number here comes from a free, public source. This page lists all of them, including the ones that let us down."
       />
 
       <div className="flex flex-col gap-5">
@@ -75,7 +75,7 @@ export default function AboutDataPage() {
                 <div className="flex flex-wrap items-baseline gap-2">
                   <h3 className="text-[13.5px] font-semibold text-chalk">{source.name}</h3>
                   {source.critical && (
-                    <span className="chip !border-neon/30 !text-neon">Required</span>
+                    <span className="chip !text-silver">Required</span>
                   )}
                   {source.url && (
                     <a
@@ -109,8 +109,8 @@ export default function AboutDataPage() {
             />
             <Step
               n={2}
-              title="Context nudges the supremacy"
-              body={`Elo strength, recent form, home and away records, head to head, rest days and table position each shift the expected-goals gap between the two sides. Head to head is deliberately small — squads turn over and ten meetings is a tiny sample.`}
+              title="Context moves the gap"
+              body={`Elo strength, recent form, home and away records, head to head, rest days and table position each shift the expected-goals gap between the two sides. Head to head counts for little on purpose: squads turn over, and ten meetings is a tiny sample.`}
             />
             <Step
               n={3}
@@ -119,18 +119,18 @@ export default function AboutDataPage() {
             />
             <Step
               n={4}
-              title="One distribution, every number"
+              title="One model behind every number"
               body="The 1X2 split, the predicted score, the top five scorelines, over/under 2.5 and both-teams-to-score are all read off the same scoreline matrix, so they can never contradict each other."
             />
             <Step
               n={5}
               title="Once it kicks off, the score takes over"
-              body={`A match in progress is no longer a forecast, it is arithmetic: the goals still to come are the same rates over the minutes that are left, added to the score so far. Nothing is refitted. A dismissal is priced in from our own training data — over 1,047 one-sided red cards, a side down to ten scores ${RED_CARD.scoring.toFixed(2)}× and concedes ${RED_CARD.conceding.toFixed(2)}× as often. The pre-match call is kept beside it, because a model told the score with ten minutes left is not forecasting, it is reading.`}
+              body={`A match in progress is no longer a forecast, it is arithmetic: the goals still to come are the same rates over the minutes that are left, added to the score so far. Nothing is refitted. A red card is priced from our own training data. Across 1,047 one-sided dismissals, a side down to ten scores ${RED_CARD.scoring.toFixed(2)}× and concedes ${RED_CARD.conceding.toFixed(2)}× as often. The pre-match call is kept beside it, because a model told the score with ten minutes left is not forecasting, it is reading.`}
             />
             <Step
               n={6}
               title="Checked by replaying the season"
-              body="Before anything ships, the model is replayed over finished matches: for each one it is refitted on results from before that kickoff and asked to predict it cold, then scored on accuracy, Brier score, log loss and calibration against a bookmaker-favourite baseline. That is how the choices on this page were settled — it runs offline, with npm run backtest, rather than as a scoreboard on the site."
+              body="Before anything ships, the model is replayed over finished matches: for each one it is refitted on results from before that kickoff and asked to predict it cold, then scored on accuracy, Brier score, log loss and calibration against a bookmaker-favourite baseline. That is how the choices on this page were settled. It runs offline, with npm run backtest, instead of as a scoreboard on the site."
             />
           </div>
 
@@ -140,7 +140,7 @@ export default function AboutDataPage() {
               Two things were tried and dropped, which is worth saying out loud. Fitting the
               strengths on <span className="text-silver">shots on target</span> instead of goals
               moved accuracy by less than a fifth of a percentage point across three walk-forward
-              windows — inside the margin of error, so it is off. Weighting the{' '}
+              windows, inside the margin of error, so it is off. Weighting the{' '}
               <span className="text-silver">market</span> more heavily does raise the score, but
               only by converging on the bookmaker&rsquo;s own number, and the backtest&rsquo;s
               closing odds are sharper than the price we can see hours before kick-off.
@@ -198,7 +198,7 @@ export default function AboutDataPage() {
           </ul>
           <p className="px-4 pb-4 text-[11.5px] leading-relaxed text-faint sm:px-5">
             The Champions League has no free historical results feed, so its fixtures are predicted
-            using cross-league Elo and each club&rsquo;s domestic attack and defence fit — and it is
+            using cross-league Elo and each club&rsquo;s domestic attack and defence fit, and it is
             excluded when the model is scored offline, because we cannot grade it honestly.
           </p>
         </Card>

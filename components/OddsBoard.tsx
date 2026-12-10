@@ -256,7 +256,7 @@ export function OddsBoardPanel({
         {books.length === 1
           ? 'One price is all the free feed carries on this fixture.'
           : `${books.length} prices, longest on each outcome highlighted.`}{' '}
-        Books are numbered by margin rather than named — margin being what the book keeps, the
+        Books are numbered by margin, not named. Margin is what the book keeps: the
         amount by which its three prices add up to more than a certainty. The model&apos;s row is
         its break-even price, and the comparison strips that margin out of Book 1 first so the two
         sit in the same units. A gap is not a finding: the closing market is usually the sharper
