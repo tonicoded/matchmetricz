@@ -287,7 +287,9 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
 function Figure({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <p className="eyebrow truncate !text-[10px]">{label}</p>
+      {/* The label wraps rather than truncates: three of these share the width
+          of a phone, and "Predicted sc…" tells you nothing. */}
+      <p className="eyebrow !text-[10px] leading-[1.35]">{label}</p>
       <p className="mt-1 truncate text-[14.5px] font-semibold tabular text-chalk">{value}</p>
     </div>
   );
