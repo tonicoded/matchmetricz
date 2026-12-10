@@ -41,7 +41,7 @@ export function CardHeader({
       {action && actionHref && (
         <Link
           href={actionHref}
-          className="focus-ring group -mr-1 inline-flex shrink-0 items-center gap-1 rounded-md px-1 text-[12px] font-medium text-muted transition-colors hover:text-neon"
+          className="focus-ring group -mr-1 inline-flex shrink-0 items-center gap-1 rounded-md px-1 text-[12px] font-medium text-muted transition-colors hover:text-chalk"
         >
           {action}
           <IconArrow className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -109,16 +109,22 @@ export function SkeletonRows({ rows = 4, height = 'h-14' }: { rows?: number; hei
 }
 
 /** Live indicator. The ring pulses, the dot does not — a pulsing dot on a dark
- *  ground reads as a rendering fault. */
+ *  ground reads as a rendering fault.
+ *
+ *  Red, not neon. Green here sat a few pixels from a green win probability and
+ *  both were saying something different; red is what "live" means everywhere
+ *  else on earth, and it leaves the green to mean one thing. */
 export function LiveDot({ label }: { label?: string }) {
   return (
     <span className="inline-flex items-center gap-1.5">
       <span className="relative flex h-2 w-2 items-center justify-center">
-        <span className="absolute h-2 w-2 animate-ping rounded-full bg-neon/60" />
-        <span className="relative h-[5px] w-[5px] rounded-full bg-neon" />
+        <span className="absolute h-2 w-2 animate-ping rounded-full bg-live/60" />
+        <span className="relative h-[5px] w-[5px] rounded-full bg-live" />
       </span>
       {label && (
-        <span className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-neon">{label}</span>
+        <span className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-live-soft">
+          {label}
+        </span>
       )}
     </span>
   );
@@ -127,10 +133,13 @@ export function LiveDot({ label }: { label?: string }) {
 /** W/D/L chips, most recent first. */
 export function FormChips({ results, max = 5 }: { results: ('W' | 'D' | 'L')[]; max?: number }) {
   if (!results.length) return <span className="text-[11.5px] text-faint">No recent matches</span>;
+  // Form is history, not a forecast, so it does not get the verdict colour.
+  // A win is bright, a draw is half-lit, a loss is barely there — the shape of
+  // a run is readable without asking the reader to decode three hues.
   const tone = {
-    W: 'bg-neon text-[#04120a]',
-    D: 'bg-white/[0.09] text-silver',
-    L: 'bg-white/[0.045] text-faint',
+    W: 'bg-chalk text-[#080a09]',
+    D: 'bg-white/[0.10] text-silver',
+    L: 'bg-white/[0.04] text-faint',
   };
   return (
     <span className="flex gap-[3px]" aria-label={`Form: ${results.slice(0, max).join(', ')}`}>
@@ -190,7 +199,7 @@ export function Crest({ src, alt, size = 28 }: { src?: string; alt: string; size
   );
 }
 
-/** A labelled figure. The number leads, in the display face. */
+/** A labelled figure. The number leads, upright and tabular. */
 export function Stat({
   label,
   value,

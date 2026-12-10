@@ -56,7 +56,7 @@ export default function MatchesPage({ searchParams }: { searchParams: SearchPara
       {query && (
         <p className="mb-4 text-[12.5px] text-muted">
           Filtering by <span className="font-medium text-chalk">&ldquo;{query}&rdquo;</span>.{' '}
-          <Link href={`/matches?date=${isoDay(date)}`} className="text-neon hover:underline">Clear</Link>
+          <Link href={`/matches?date=${isoDay(date)}`} className="font-medium text-chalk underline underline-offset-2">Clear</Link>
         </p>
       )}
 
@@ -90,14 +90,14 @@ function DayStrip({ date, league, query }: { date: Date; league: LeagueId | null
             key={isoDay(day)}
             href={href(day)}
             aria-current={active ? 'page' : undefined}
-            className={`focus-ring flex shrink-0 flex-col items-center rounded-[12px] border px-3.5 py-2 transition-colors ${
-              active ? 'border-neon/45 bg-neon/10' : 'border-line hover:border-line-strong hover:bg-white/[0.03]'
+            className={`focus-ring flex shrink-0 flex-col items-center rounded-[var(--r-sm)] border px-3.5 py-2 transition-colors ${
+              active ? 'border-chalk bg-chalk' : 'border-line hover:border-line-strong hover:bg-white/[0.03]'
             }`}
           >
-            <span className={`text-[10.5px] font-medium uppercase tracking-wide ${active ? 'text-neon' : 'text-faint'}`}>
+            <span className={`text-[10.5px] font-medium uppercase tracking-wide ${active ? 'text-[#080a09]/70' : 'text-faint'}`}>
               {isToday ? 'Today' : day.toLocaleDateString('en-GB', { weekday: 'short' })}
             </span>
-            <span className={`tabular text-[14px] font-semibold ${active ? 'text-chalk' : 'text-silver'}`}>
+            <span className={`tabular text-[14px] font-semibold ${active ? 'text-[#080a09]' : 'text-silver'}`}>
               {day.getDate()}
             </span>
           </Link>
@@ -119,9 +119,8 @@ function LeagueFilter({ active, date, query }: { active: LeagueId | null; date: 
     <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 lg:flex-wrap lg:overflow-visible">
       <Link
         href={href(null)}
-        className={`focus-ring shrink-0 rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors ${
-          !active ? 'border-neon/45 bg-neon/10 text-neon' : 'border-line text-muted hover:text-chalk'
-        }`}
+        className="focus-ring pill"
+        data-active={!active}
       >
         All
       </Link>
@@ -129,9 +128,8 @@ function LeagueFilter({ active, date, query }: { active: LeagueId | null; date: 
         <Link
           key={config.id}
           href={href(config.id)}
-          className={`focus-ring flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors ${
-            active === config.id ? 'border-neon/45 bg-neon/10 text-neon' : 'border-line text-muted hover:text-chalk'
-          }`}
+          className="focus-ring pill"
+          data-active={active === config.id}
         >
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: config.accent }} />
           {config.shortName}

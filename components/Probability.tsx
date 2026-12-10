@@ -16,7 +16,10 @@ export function ProbabilityBar({
 }) {
   const height = { sm: 'h-1.5', md: 'h-2.5', lg: 'h-3' }[size];
   const segments = [
-    { key: 'home', value: probabilities.home, style: { background: 'var(--brand-gradient)' } },
+    // The logo gradient is for the wordmark. On a bar it is four colours
+    // where one will do, and it turned every probability strip on the site
+    // into a piece of branding.
+    { key: 'home', value: probabilities.home, style: { background: 'rgba(28,223,51,0.72)' } },
     { key: 'draw', value: probabilities.draw, style: { background: 'rgba(255,255,255,0.16)' } },
     { key: 'away', value: probabilities.away, style: { background: 'rgba(255,255,255,0.07)' } },
   ];
@@ -75,14 +78,12 @@ export function OutcomeTriple({
           <div
             key={row.label}
             className={`rounded-[13px] border px-3.5 py-3 transition-colors ${
-              leading ? 'border-neon/35 bg-neon/[0.07]' : 'border-line bg-white/[0.02]'
+              leading ? 'border-neon/30 bg-neon/[0.06]' : 'border-line bg-white/[0.02]'
             }`}
           >
             <p className="truncate text-[11.5px] font-medium text-muted">{row.label}</p>
             <p
-              className={`mt-0.5 font-display text-[28px] font-extrabold italic leading-none tabular ${
-                leading ? 'brand-text' : 'text-silver'
-              }`}
+              className={`stat mt-0.5 text-[26px] ${leading ? 'text-neon' : 'text-silver'}`}
             >
               {pct(row.value)}
             </p>
@@ -318,7 +319,7 @@ export function LivePanel({
       </div>
 
       <p className="mt-3.5 text-[11.5px] leading-relaxed text-faint">
-        Conditioned on the score and the clock, not refitted — the remaining goals are the same
+        Built from the score and the clock, not refitted. The remaining goals are the same
         model&rsquo;s rates over the minutes that are left.
         {reds > 0 && ' A dismissal is priced in: ten men score 0.70× and concede 1.30× as often.'}{' '}
         The pre-match figures above are the model&rsquo;s actual call; these are it reading a

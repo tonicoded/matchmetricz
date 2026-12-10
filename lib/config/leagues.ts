@@ -13,6 +13,10 @@ export interface LeagueConfig {
   newsQuery: string;
   /** Typical teams per season — used for sanity checks only. */
   teams: number;
+  /** Identity, never status. One hue per competition, all at roughly the same
+   *  lightness and saturation so seven of them in a row read as a set rather
+   *  than as seven alerts. The originals were picked individually and sat at
+   *  full chroma, which is most of why a filter rail looked loud. */
   accent: string;
 }
 
@@ -32,7 +36,7 @@ export const LEAGUES: LeagueConfig[] = [
     csvDivision: 'E0',
     newsQuery: 'Premier League football',
     teams: 20,
-    accent: '#8B5CF6',
+    accent: '#7D72EA',
   },
   {
     id: 'champions-league',
@@ -45,7 +49,7 @@ export const LEAGUES: LeagueConfig[] = [
     csvDivision: null,
     newsQuery: 'Champions League football',
     teams: 36,
-    accent: '#60A5FA',
+    accent: '#5B8DEF',
   },
   {
     id: 'la-liga',
@@ -56,7 +60,7 @@ export const LEAGUES: LeagueConfig[] = [
     csvDivision: 'SP1',
     newsQuery: 'LaLiga football',
     teams: 20,
-    accent: '#FF4D6D',
+    accent: '#E8617A',
   },
   {
     id: 'serie-a',
@@ -67,7 +71,7 @@ export const LEAGUES: LeagueConfig[] = [
     csvDivision: 'I1',
     newsQuery: 'Serie A football',
     teams: 20,
-    accent: '#2DD4BF',
+    accent: '#35BFAE',
   },
   {
     id: 'bundesliga',
@@ -78,7 +82,7 @@ export const LEAGUES: LeagueConfig[] = [
     csvDivision: 'D1',
     newsQuery: 'Bundesliga football',
     teams: 18,
-    accent: '#F5365C',
+    accent: '#E05A52',
   },
   {
     id: 'ligue-1',
@@ -89,7 +93,7 @@ export const LEAGUES: LeagueConfig[] = [
     csvDivision: 'F1',
     newsQuery: 'Ligue 1 football',
     teams: 18,
-    accent: '#38BDF8',
+    accent: '#4FA8DE',
   },
   {
     id: 'eredivisie',
@@ -100,7 +104,7 @@ export const LEAGUES: LeagueConfig[] = [
     csvDivision: 'N1',
     newsQuery: 'Eredivisie voetbal',
     teams: 18,
-    accent: '#FF7A1A',
+    accent: '#E8913F',
   },
 ];
 

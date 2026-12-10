@@ -47,9 +47,9 @@ export function Paywall({
       {!connected && (
         <div className="rounded-xl border border-line bg-white/[0.02] px-4 py-3.5">
           <p className="text-[12.5px] leading-relaxed text-muted">
-            <span className="font-semibold text-silver">Checkout is not connected.</span> This page
-            is the real subscription flow with the payment provider left unplugged — no card is
-            collected and nothing can be charged. Everything in the app is currently free to use.
+            <span className="font-semibold text-silver">Checkout is switched off.</span> This is
+            the real subscription flow with the payment provider unplugged. No card is collected,
+            nothing can be charged, and everything in the app is free right now.
           </p>
         </div>
       )}
@@ -65,7 +65,7 @@ export function Paywall({
               onClick={() => setSelected(plan.id)}
               aria-pressed={active}
               className={`focus-ring relative rounded-xl border p-5 text-left transition-colors ${
-                active ? 'border-neon/50 bg-neon/[0.06]' : 'border-line bg-white/[0.018] hover:border-line-strong'
+                active ? 'border-chalk/70 bg-white/[0.06]' : 'border-line bg-white/[0.018] hover:border-line-strong'
               }`}
             >
               {plan.savePercent ? (
@@ -140,7 +140,7 @@ function FeatureList({
           <li key={item.title} className="flex gap-2.5">
             <span
               className={`mt-[3px] flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
-                tone === 'free' ? 'bg-neon/15 text-neon' : 'bg-white/[0.07] text-muted'
+                tone === 'free' ? 'bg-white/[0.12] text-chalk' : 'bg-white/[0.05] text-muted'
               }`}
               aria-hidden
             >

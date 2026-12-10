@@ -10,8 +10,8 @@ export function Scorelines({ prediction }: { prediction: Prediction }) {
       {prediction.topScorelines.map((line, index) => (
         <div key={`${line.home}-${line.away}`} className="flex items-center gap-3">
           <span
-            className={`w-[52px] shrink-0 font-display text-[19px] font-bold italic leading-none tabular ${
-              index === 0 ? 'brand-text' : 'text-silver'
+            className={`stat w-[52px] shrink-0 text-[17px] ${
+              index === 0 ? 'text-neon' : 'text-silver'
             }`}
           >
             {line.home}–{line.away}
@@ -21,7 +21,10 @@ export function Scorelines({ prediction }: { prediction: Prediction }) {
               className="block h-full animate-bar-in origin-left rounded-full"
               style={{
                 width: `${(line.probability / max) * 100}%`,
-                background: index === 0 ? 'var(--brand-gradient)' : 'rgba(255,255,255,0.2)',
+                // Flat neon, not the logo gradient. The gradient belongs to
+                // the wordmark; on a bar it reads as decoration, and there
+                // were five of them stacked on this page.
+                background: index === 0 ? 'rgba(28,223,51,0.62)' : 'rgba(255,255,255,0.18)',
                 animationDelay: `${index * 60}ms`,
               }}
             />
@@ -45,16 +48,18 @@ export function GoalMarkets({ prediction }: { prediction: Prediction }) {
   return (
     <div className="grid gap-3 px-4 py-4 sm:grid-cols-2 sm:px-5">
       {markets.map((market) => (
-        <div key={market.label} className="rounded-[13px] border border-line bg-white/[0.018] p-3.5">
+        <div key={market.label} className="inset p-3.5">
           {/* Label above the figure, not beside it: side by side, "Over 2.5
               goals" wrapped to three lines against the number in a column
               this narrow. */}
           <p className="eyebrow !text-[10px] leading-tight">{market.label}</p>
-          <p className="stat mt-1.5 text-[26px] text-neon">{pct(market.value)}</p>
+          {/* White, not green. Over/under is a distribution read-out, not a
+              call, and green here claimed otherwise. */}
+          <p className="stat mt-1.5 text-[26px] text-chalk">{pct(market.value)}</p>
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.05]">
             <span
               className="block h-full animate-bar-in origin-left rounded-full"
-              style={{ width: `${market.value * 100}%`, background: 'var(--brand-gradient)' }}
+              style={{ width: `${market.value * 100}%`, background: 'rgba(255,255,255,0.32)' }}
             />
           </div>
           <p className="mt-1.5 text-[11px] text-faint">
@@ -84,7 +89,10 @@ export function ExpectedGoals({ prediction, homeName, awayName }: { prediction: 
               className="block h-full animate-bar-in origin-left rounded-full"
               style={{
                 width: `${(row.value / max) * 100}%`,
-                background: index === 0 ? 'var(--brand-gradient)' : 'rgba(255,255,255,0.2)',
+                // Expected goals is a measurement of both sides, so neither
+                // bar is the answer. The leader is simply brighter.
+                background:
+                  row.value === max ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.2)',
               }}
             />
           </div>

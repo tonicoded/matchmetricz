@@ -8,25 +8,55 @@
    white, silver. Nothing outside this list appears in the UI.
    ========================================================================== */
 :root {
-  --ground: #010200;
-  --surface: #080A09;
-  --surface-2: #0D100E;
-  --surface-3: #141815;
+  /* ---------------------------------------------------------------- ground */
+  /* Three levels, and the middle one is the only place content lives. A card
+     is lighter than the page and carries a hairline of light along its top
+     edge; anything set *into* a card is darker than it. Before this, insets
+     were lighter than their parents, which is why nothing looked stacked —
+     every panel floated at the same height. */
+  --ground: #000100;
+  --raised: #0B0E0C;
+  --raised-hi: #10140F;
+  --sunken: #050706;
   --forest: #041105;
+
+  /* ----------------------------------------------------------------- brand */
+  /* Neon has exactly one job in this interface: it marks what the model says.
+     A probability it favours, the pick on a card, the primary action that
+     takes you to a prediction. It is not a highlight colour, not a selected
+     state, and not "live" — when it was all four, it stopped meaning any of
+     them. Everything that used to be green and is not a verdict is now white,
+     silver or red. */
   --neon: #1cdf33;
   --neon-deep: #00c21a;
   --neon-bright: #39ff14;
+  --neon-soft: rgba(28, 223, 51, 0.12);
   --lime: #d4ff00;
-  --chalk: #f7f7f7;
-  --silver: #e2e4e3;
-  --muted: #8a948e;
-  --faint: #5a635d;
-  --line: rgba(255, 255, 255, 0.07);
-  --line-strong: rgba(255, 255, 255, 0.13);
   --brand-gradient: linear-gradient(100deg, #00c21a 0%, #1cdf33 42%, #39ff14 74%, #d4ff00 100%);
+
+  /* In play. Red because that is what live means everywhere else, and because
+     a green pulse next to a green probability read as one more verdict. */
+  --live: #ff4438;
+
+  /* ------------------------------------------------------------------ type */
+  --chalk: #f8f9f8;
+  --silver: #d6dad8;
+  --muted: #8d9792;
+  --faint: #5c6660;
+
+  --line: rgba(255, 255, 255, 0.07);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  /* The hairline along the top of a raised surface. Cheap trick, old trick,
+     and the single biggest difference between a flat rectangle and a card. */
+  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.045);
 
   /* Text sitting on a neon flood panel. */
   --on-neon: #04120a;
+
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --r-xl: 24px;
 }
 
 * {
@@ -95,9 +125,35 @@ body {
   /* ---------------------------------------------------------------- surface */
   .card {
     position: relative;
-    border-radius: 18px;
-    background: var(--surface);
+    border-radius: var(--r-lg);
+    background: var(--raised);
     border: 1px solid var(--line);
+    box-shadow: var(--edge);
+  }
+
+  /* A panel set into a card: darker, no light along its top edge. Reads as a
+     hole rather than another card, which is what stops a page turning into
+     boxes inside boxes. */
+  .inset {
+    border-radius: var(--r-md);
+    background: var(--sunken);
+    border: 1px solid rgba(255, 255, 255, 0.045);
+  }
+
+  /* A card you can click. The lift is small on purpose — 1px and a slightly
+     brighter edge. Anything more and a grid of them ripples. */
+  .tap {
+    transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease,
+      box-shadow 0.18s ease;
+  }
+  .tap:hover {
+    background: var(--raised-hi);
+    border-color: var(--line-strong);
+    transform: translateY(-1px);
+    box-shadow: var(--edge), 0 10px 26px -14px rgba(0, 0, 0, 0.9);
+  }
+  .tap:active {
+    transform: translateY(0);
   }
 
   /* One flood panel per screen, maximum. It is the loudest thing we own and
@@ -126,13 +182,17 @@ body {
     color: var(--faint);
   }
 
+  /* Figures are data, not branding. They were set in the italic display face
+     at every size, which is the house style of a betting slip — upright
+     tabular numerals read as a measurement instead. The italic display face
+     is still the house voice, but only for words: the wordmark and the page
+     titles. */
   .stat {
-    font-family: var(--font-display), 'Archivo', sans-serif;
-    font-weight: 800;
-    font-style: italic;
-    letter-spacing: -0.03em;
-    line-height: 0.9;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
     font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1, 'ss01' 1;
   }
 
   .tabular {
@@ -152,7 +212,7 @@ body {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    border-radius: 12px;
+    border-radius: var(--r-md);
     padding: 11px 18px;
     font-size: 13.5px;
     font-weight: 600;
@@ -220,10 +280,13 @@ body {
     color: var(--chalk);
     border-color: var(--line-strong);
   }
+  /* Selected is white. It used to be neon, which put the same colour on "this
+     filter is on" as on "the model picks this team" — two unrelated ideas
+     wearing the same badge, several times per screen. */
   .pill[data-active='true'] {
-    background: var(--neon);
-    border-color: var(--neon);
-    color: var(--on-neon);
+    background: var(--chalk);
+    border-color: var(--chalk);
+    color: #080a09;
     font-weight: 600;
   }
 
@@ -245,6 +308,23 @@ body {
   .focus-ring:focus-visible {
     outline: 2px solid var(--neon);
     outline-offset: 2px;
+  }
+
+  /* ------------------------------------------------------------- loading */
+  /* ------------------------------------------------------------------ live */
+  .live-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    background: rgba(255, 68, 56, 0.14);
+    padding: 3px 9px 3px 7px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #ff7a71;
+    font-variant-numeric: tabular-nums;
   }
 
   /* ------------------------------------------------------------- loading */

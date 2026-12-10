@@ -44,13 +44,20 @@ export function WhyPanel({ factors, homeName, awayName }: { factors: PredictionF
 
                 <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{factor.detail}</p>
 
+                {/* A diverging bar: it grows left for the home side and right
+                    for the visitors, from a centre line. The previous version
+                    grew left-to-right either way and used colour to say which
+                    club it helped, which meant five green bars down the page
+                    and one more job for a colour that is supposed to mean
+                    "the model's pick". Direction carries it for free. */}
                 <div className="mt-2.5 flex items-center gap-2.5">
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.05]">
+                  <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.05]">
+                    <span aria-hidden className="absolute inset-y-0 left-1/2 w-px bg-white/20" />
                     <span
-                      className="block h-full animate-bar-in origin-left rounded-full"
+                      className="absolute inset-y-0 rounded-full bg-silver/55"
                       style={{
-                        width: `${Math.min(100, factor.weight * 100)}%`,
-                        background: towardsHome ? 'var(--brand-gradient)' : 'rgba(255,255,255,0.25)',
+                        width: `${Math.min(50, factor.weight * 50)}%`,
+                        ...(towardsHome ? { right: '50%' } : { left: '50%' }),
                       }}
                     />
                   </div>

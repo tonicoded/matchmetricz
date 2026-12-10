@@ -93,7 +93,7 @@ function Badges({ player }: { player: LineupPlayer }) {
     <span className="pointer-events-none absolute -right-1.5 -top-1 flex flex-col items-end gap-[3px]">
       {goals > 0 && (
         <span
-          className="flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-neon px-[3px] text-[9px] font-bold leading-none text-[color:var(--on-neon)] shadow-[0_1px_4px_rgba(0,0,0,0.5)]"
+          className="flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-chalk px-[3px] text-[9px] font-bold leading-none text-[#080a09] shadow-[0_1px_4px_rgba(0,0,0,0.5)]"
           title={goals > 1 ? `${goals} goals` : '1 goal'}
         >
           {goals > 1 ? goals : '⚽'}
@@ -193,9 +193,9 @@ function Bench({ team, lineup, kit }: { team: Team; lineup: TeamLineup; kit: Kit
                 {player.jersey ?? '—'}
               </span>
               <span className="min-w-0 flex-1 truncate text-chalk">{player.name}</span>
-              <span className="shrink-0 text-[10px] font-semibold text-neon">on</span>
+              <span className="shrink-0 text-[10px] font-semibold text-silver">on</span>
               {(player.stats?.goals ?? 0) > 0 && (
-                <span className="shrink-0 text-[10px] text-neon">⚽</span>
+                <span className="shrink-0 text-[10px]">⚽</span>
               )}
             </li>
           ))}
@@ -257,7 +257,7 @@ export function PitchLineups({ match, lineups }: { match: Match; lineups?: Lineu
         Positions are the ones the source assigns each player, not our reading of them. Shirt
         colours are the clubs&apos; own. Team sheets are shown, not priced in: judging what a
         missing player is worth needs a history of who started which match, and no free source
-        carries one far enough back to test against — so the probability above does not move on
+        carries one far enough back to test against, so the probability above does not move on
         this, and we would rather say that than invent a number for it.
       </p>
     </div>

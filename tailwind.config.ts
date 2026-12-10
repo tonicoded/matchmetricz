@@ -8,31 +8,32 @@ const config: Config = {
     extend: {
       colors: {
         ink: {
-          DEFAULT: '#010200', // near-black — page ground
-          900: '#050706',
-          800: '#090C0A',
-          700: '#0E1311',
+          DEFAULT: '#000100', // page ground
+          900: '#050706', // sunken
+          800: '#0B0E0C', // raised card
+          700: '#10140F', // raised, hovered
         },
         forest: {
-          DEFAULT: '#041105', // deep forest green — tinted surfaces
+          DEFAULT: '#041105',
           600: '#071A09',
           500: '#0A220D',
         },
         neon: {
-          DEFAULT: '#1CDF33', // brand neon green
+          DEFAULT: '#1CDF33', // the model's verdict, and nothing else
           600: '#00C21A',
           400: '#39FF14',
           lime: '#D4FF00',
         },
-        chalk: '#F7F7F7', // white
-        silver: '#E2E4E3',
-        muted: '#8A948E',
-        faint: '#5A635D',
-        line: 'rgba(255,255,255,0.06)',
-        'line-strong': 'rgba(255,255,255,0.12)',
+        live: { DEFAULT: '#FF4438', soft: '#FF7A71' },
+        chalk: '#F8F9F8',
+        silver: '#D6DAD8',
+        muted: '#8D9792',
+        faint: '#5C6660',
+        line: 'rgba(255,255,255,0.07)',
+        'line-strong': 'rgba(255,255,255,0.14)',
         win: '#1CDF33',
-        draw: '#8A948E',
-        loss: '#FF4D4D',
+        draw: '#8D9792',
+        loss: '#E8707B',
       },
       fontFamily: {
         sans: ['var(--font-ui)', 'Inter', 'system-ui', 'sans-serif'],

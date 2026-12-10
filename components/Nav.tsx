@@ -60,15 +60,16 @@ function NavLink({
         active ? 'bg-white/[0.07] text-chalk' : 'text-muted hover:text-chalk'
       }`}
     >
-      {/* A short neon bar marks the current page. Flooding the whole row in
-          brand green made six items fight for attention. */}
+      {/* A short white bar marks the current page. It used to be neon, which
+          meant the navigation claimed the one colour that is supposed to mean
+          "the model says so" — and it claimed it on every screen. */}
       <span
         aria-hidden
-        className={`absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-neon transition-opacity ${
+        className={`absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-chalk transition-opacity ${
           active ? 'opacity-100' : 'opacity-0'
         }`}
       />
-      <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? 'text-neon' : ''}`} />
+      <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? 'text-chalk' : ''}`} />
       <span className="truncate">{label}</span>
     </Link>
   );
@@ -109,16 +110,18 @@ function PremiumCard() {
   return (
     <Link
       href="/premium"
-      className="focus-ring block rounded-[16px] border border-line bg-[#0A0D0B] p-4 transition-colors hover:border-line-strong"
+      className="focus-ring card tap block p-4"
     >
       <div className="flex items-center gap-2">
-        <IconCrown className="h-[17px] w-[17px] text-neon" />
+        <IconCrown className="h-[17px] w-[17px] text-silver" />
         <p className="text-[13px] font-semibold text-chalk">Premium</p>
       </div>
       <p className="mt-2 text-[11.5px] leading-snug text-muted">
         Every competition, every fixture, with the reasoning behind each number.
       </p>
-      <span className="btn btn-primary mt-3.5 w-full !py-2 !text-[12.5px]">See plans</span>
+      {/* Ghost, not flood. The hero already owns the one green button on the
+          screen, and two of them turn both into decoration. */}
+      <span className="btn btn-ghost mt-3.5 w-full !py-2 !text-[12.5px]">See plans</span>
     </Link>
   );
 }
@@ -209,7 +212,7 @@ export function TabBar() {
               href={href}
               aria-current={active ? 'page' : undefined}
               className={`focus-ring flex flex-1 flex-col items-center gap-1 rounded-[14px] py-2 transition-colors ${
-                active ? 'bg-neon text-[#04120a]' : 'text-muted'
+                active ? 'bg-chalk text-[#080a09]' : 'text-muted'
               }`}
             >
               <Icon className="h-[18px] w-[18px]" />

@@ -32,9 +32,8 @@ export default function LeaguesPage({ searchParams }: { searchParams: { league?:
               key={entry.id}
               href={`/leagues?league=${entry.id}`}
               aria-current={active ? 'page' : undefined}
-              className={`focus-ring flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors ${
-                active ? 'border-neon/45 bg-neon/10 text-neon' : 'border-line text-muted hover:text-chalk'
-              }`}
+              className="focus-ring pill"
+              data-active={active}
             >
               <span className="h-1.5 w-1.5 rounded-full" style={{ background: entry.accent }} />
               {entry.shortName}
