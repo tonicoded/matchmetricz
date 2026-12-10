@@ -63,10 +63,8 @@ export function premiumFeatures() {
   return [
     { title: 'Every league, every fixture', detail: 'Predictions across all seven competitions, refreshed continuously.', free: true },
     { title: 'Full "why" breakdown', detail: 'Each factor, its direction and its measured weight.', free: true },
-    { title: 'Model vs market', detail: 'Where our number disagrees with the closing line.', free: true },
-    { title: 'Published track record', detail: 'Walk-forward accuracy, Brier score and calibration.', free: true },
-    { title: 'AI Coach', detail: 'Ask anything about a fixture in plain language.', free: false },
-    { title: 'Value alerts', detail: 'A notification when the model and the market diverge sharply.', free: false },
-    { title: 'Match Scanner', detail: 'Scan a fixture list and surface the strongest disagreements.', free: false },
+    { title: 'Model vs market', detail: 'Where our number disagrees with the published prices.', free: true },
+    { title: 'Team sheets on the pitch', detail: 'Both starting elevens in the shape they were named in.', free: true },
+    { title: 'In-play probabilities', detail: 'The same model conditioned on the score and the clock.', free: true },
   ];
 }

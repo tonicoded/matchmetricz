@@ -4,7 +4,7 @@
 
 Win/draw/loss probabilities, predicted scorelines and a plain-language "why" for
 every fixture in Europe's top competitions — built entirely on free, keyless
-data sources, with the model's accuracy published in full.
+data sources.
 
 ```bash
 npm install
@@ -21,16 +21,14 @@ cache and throttle on our side so the browser never touches a third party.
 
 | Page | What it does |
 |---|---|
-| `/` | Hero, today's live or next fixtures, strongest calls, table widget, news, accuracy summary |
+| `/` | Hero, today's live or next fixtures, strongest calls, table widget, news |
 | `/matches` | Fixtures and live scores by date and competition, with search |
 | `/match/[league]/[id]` | The core page: probabilities, predicted score, top 5 scorelines, O/U 2.5, BTTS, "why this prediction", both starting elevens drawn on a pitch, every bookmaker price beside the model's own, H2H, form, home/away splits |
 | `/predictions` | Every upcoming fixture, sortable by confidence or kickoff |
 | `/leagues` | Live standings per competition |
-| `/track-record` | Measured accuracy: 1X2 %, Brier, log loss, calibration curve, per league, against the bookmaker baseline |
 | `/news` | Aggregated headlines from ESPN, Google News and publisher feeds |
 | `/premium` | Subscription screen (presentational — payments are not connected) |
 | `/about-data` | Every source, what it is used for, and how the model works |
-| `/coach` | AI Coach placeholder with the provider seam described |
 
 A REST API sits under `/api` so a future iOS or Android client can reuse the
 exact same backend:
@@ -44,7 +42,6 @@ GET /api/predictions?window=7&sort=confidence&league=premier-league
 GET /api/predictions/{league}/{id}
 GET /api/standings?league=la-liga
 GET /api/news?league=serie-a&limit=30
-GET /api/track-record?window=180
 ```
 
 ---
@@ -74,6 +71,27 @@ npm run probe
 
 It hits every source once, prints a sample of what came back, and exits
 non-zero if anything the app genuinely needs has broken.
+
+### While a match is live
+
+A score is only worth what it is worth *now*, so the live path is cached on a
+different clock from everything else:
+
+| | Lifetime |
+|---|---|
+| Scoreboard, while anything in the competition is in play | 15s |
+| Scoreboard, otherwise | 6h |
+| One match's summary — score, clock, cards, team sheets | 20s |
+| `/`, `/matches`, `/match/[league]/[id]`, `/api/matches` | 15s |
+
+Two layers used to disagree: the cards on a list were refreshed four times
+sooner than the page you reached by clicking one, so opening a live match could
+show you an *older* score than the card you came from. They now share a clock.
+
+`components/LiveRefresh.tsx` mounts only when something on the page is actually
+in play. It calls `router.refresh()` every 20 seconds while the tab is visible,
+and once immediately when you come back to the tab, so a phone left in a pocket
+costs nothing and shows the current score the moment you look at it.
 
 ---
 
@@ -130,8 +148,8 @@ state                   home    draw    away   left  exp. final
 90', 2-1                94.6%    5.2%    0.2%     4  2.06-1.06
 ```
 
-The pre-match probabilities are kept alongside and are what the track record
-grades — conditioning on the score would make the published accuracy
+The pre-match probabilities are kept alongside and are what the backtest
+grades — scoring a forecast that had already seen the score would be
 meaningless.
 
 ### What was measured and left out
@@ -167,13 +185,14 @@ Most recent full run — 2,688 matches, six leagues:
 | Log loss | 0.9824 | — |
 | Always pick the home side | 43.5 % | |
 
-The closing market is the sharper forecaster, and the app says so on the
-`/track-record` page. A public model cannot see team news or money flow. What
-it offers instead is a stated reason for every number and a calibration curve
-you can check.
+The closing market is the sharper forecaster. A public model cannot see team
+news or money flow. What it offers instead is a stated reason for every number.
 
-The `/track-record` page recomputes this live once a day — the figures are
-never typed in.
+These figures are not shown in the app. A win rate over a few thousand matches
+is a number people read as a promise, and this one is a point estimate with a
+standard error of about 0.7pp — so it lives here, where it can be re-run, and
+not on a page. `npm run backtest` recomputes it from scratch; nothing in this
+table is typed in by hand.
 
 ### Tuning
 
@@ -210,8 +229,8 @@ Nothing else in the app hardcodes a league.
 
 If a competition has no CSV history (`csvDivision: null`, as with the Champions
 League), the model falls back to cross-league Elo plus each club's domestic
-attack/defence fit, and that competition is excluded from the published
-accuracy figures — we cannot grade it honestly.
+attack/defence fit, and that competition is excluded when the model is scored
+offline — we cannot grade it honestly.
 
 ---
 
@@ -323,9 +342,7 @@ lib/
     blend.ts          combination + ablation-measured explanations
     engine.ts         the one place a prediction is produced
     backtest.ts       walk-forward evaluation
-    track-record.ts   what the public page reports
   pitch.ts            team sheet -> coordinates, and kit colours
-  ai/coach.ts         AICoachProvider seam
 components/           presentational only; no data fetching
 scripts/
   probe-sources.ts    health check for every source

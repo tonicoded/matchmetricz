@@ -6,7 +6,6 @@ import { useEffect, useState } from 'react';
 import { Wordmark } from './Logo';
 import {
   IconClose,
-  IconCoach,
   IconCrown,
   IconDashboard,
   IconInfo,
@@ -15,7 +14,6 @@ import {
   IconNews,
   IconPredictions,
   IconTable,
-  IconTarget,
 } from './icons';
 
 const PRIMARY = [
@@ -23,17 +21,16 @@ const PRIMARY = [
   { href: '/matches', label: 'Matches', short: 'Matches', Icon: IconMatches },
   { href: '/predictions', label: 'Predictions', short: 'Predict', Icon: IconPredictions },
   { href: '/leagues', label: 'Leagues', short: 'Leagues', Icon: IconTable },
-  { href: '/track-record', label: 'Track record', short: 'Record', Icon: IconTarget },
   { href: '/news', label: 'Football news', short: 'News', Icon: IconNews },
 ];
 
 const SECONDARY = [
-  { href: '/coach', label: 'AI Coach', short: 'Coach', Icon: IconCoach, soon: true },
   { href: '/about-data', label: 'About the data', short: 'Data', Icon: IconInfo },
 ];
 
-/** The five destinations that earn a spot on a phone. */
-const TABS = [PRIMARY[0], PRIMARY[1], PRIMARY[2], PRIMARY[4], PRIMARY[5]];
+/** The destinations that earn a spot on a phone — all of them, now that the
+ *  list is five long. */
+const TABS = PRIMARY;
 
 function isActive(pathname: string, href: string) {
   if (href === '/') return pathname === '/';
@@ -46,14 +43,12 @@ function NavLink({
   label,
   Icon,
   active,
-  soon,
   onNavigate,
 }: {
   href: string;
   label: string;
   Icon: typeof IconDashboard;
   active: boolean;
-  soon?: boolean;
   onNavigate?: () => void;
 }) {
   return (
@@ -75,11 +70,6 @@ function NavLink({
       />
       <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? 'text-neon' : ''}`} />
       <span className="truncate">{label}</span>
-      {soon && (
-        <span className="ml-auto rounded-full bg-white/[0.06] px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide text-faint">
-          Soon
-        </span>
-      )}
     </Link>
   );
 }
@@ -126,7 +116,7 @@ function PremiumCard() {
         <p className="text-[13px] font-semibold text-chalk">Premium</p>
       </div>
       <p className="mt-2 text-[11.5px] leading-snug text-muted">
-        AI Coach, value alerts and the match scanner.
+        Every competition, every fixture, with the reasoning behind each number.
       </p>
       <span className="btn btn-primary mt-3.5 w-full !py-2 !text-[12.5px]">See plans</span>
     </Link>

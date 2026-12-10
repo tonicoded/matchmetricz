@@ -125,12 +125,12 @@ export default function AboutDataPage() {
             <Step
               n={5}
               title="Once it kicks off, the score takes over"
-              body={`A match in progress is no longer a forecast, it is arithmetic: the goals still to come are the same rates over the minutes that are left, added to the score so far. Nothing is refitted. A dismissal is priced in from our own training data — over 1,047 one-sided red cards, a side down to ten scores ${RED_CARD.scoring.toFixed(2)}× and concedes ${RED_CARD.conceding.toFixed(2)}× as often. The pre-match call is kept beside it, because that is the one the track record grades.`}
+              body={`A match in progress is no longer a forecast, it is arithmetic: the goals still to come are the same rates over the minutes that are left, added to the score so far. Nothing is refitted. A dismissal is priced in from our own training data — over 1,047 one-sided red cards, a side down to ten scores ${RED_CARD.scoring.toFixed(2)}× and concedes ${RED_CARD.conceding.toFixed(2)}× as often. The pre-match call is kept beside it, because a model told the score with ten minutes left is not forecasting, it is reading.`}
             />
             <Step
               n={6}
-              title="Graded by replaying the season"
-              body="For each finished match the model is refitted on results from before that kickoff and asked to predict it cold. That is what the Track record page reports — accuracy, Brier score, log loss and a calibration curve, against the bookmaker-favourite baseline."
+              title="Checked by replaying the season"
+              body="Before anything ships, the model is replayed over finished matches: for each one it is refitted on results from before that kickoff and asked to predict it cold, then scored on accuracy, Brier score, log loss and calibration against a bookmaker-favourite baseline. That is how the choices on this page were settled — it runs offline, with npm run backtest, rather than as a scoreboard on the site."
             />
           </div>
 
@@ -199,7 +199,7 @@ export default function AboutDataPage() {
           <p className="px-4 pb-4 text-[11.5px] leading-relaxed text-faint sm:px-5">
             The Champions League has no free historical results feed, so its fixtures are predicted
             using cross-league Elo and each club&rsquo;s domestic attack and defence fit — and it is
-            excluded from the published accuracy figures, because we cannot grade it honestly.
+            excluded when the model is scored offline, because we cannot grade it honestly.
           </p>
         </Card>
       </div>

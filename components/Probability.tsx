@@ -321,7 +321,8 @@ export function LivePanel({
         Conditioned on the score and the clock, not refitted — the remaining goals are the same
         model&rsquo;s rates over the minutes that are left.
         {reds > 0 && ' A dismissal is priced in: ten men score 0.70× and concede 1.30× as often.'}{' '}
-        The figures the track record grades are the pre-match ones, above.
+        The pre-match figures above are the model&rsquo;s actual call; these are it reading a
+        match in progress.
       </p>
     </div>
   );

@@ -16,19 +16,13 @@ export interface LeagueConfig {
   accent: string;
 }
 
-/** Add a league by adding one row here. Nothing else in the app hardcodes a league. */
+/** Add a league by adding one row here. Nothing else in the app hardcodes a league.
+ *
+ *  The order is editorial and it matters: it decides which competition leads a
+ *  list and which one `/leagues` opens on. It runs roughly by global following
+ *  rather than by where this was built — the Eredivisie sat first for a while,
+ *  which put Dutch football at the top of a site about European football. */
 export const LEAGUES: LeagueConfig[] = [
-  {
-    id: 'eredivisie',
-    name: 'Eredivisie',
-    shortName: 'Eredivisie',
-    country: 'Netherlands',
-    espn: 'ned.1',
-    csvDivision: 'N1',
-    newsQuery: 'Eredivisie voetbal',
-    teams: 18,
-    accent: '#FF7A1A',
-  },
   {
     id: 'premier-league',
     name: 'Premier League',
@@ -39,50 +33,6 @@ export const LEAGUES: LeagueConfig[] = [
     newsQuery: 'Premier League football',
     teams: 20,
     accent: '#8B5CF6',
-  },
-  {
-    id: 'la-liga',
-    name: 'LaLiga',
-    shortName: 'LaLiga',
-    country: 'Spain',
-    espn: 'esp.1',
-    csvDivision: 'SP1',
-    newsQuery: 'LaLiga football',
-    teams: 20,
-    accent: '#FF4D6D',
-  },
-  {
-    id: 'bundesliga',
-    name: 'Bundesliga',
-    shortName: 'Bundesliga',
-    country: 'Germany',
-    espn: 'ger.1',
-    csvDivision: 'D1',
-    newsQuery: 'Bundesliga football',
-    teams: 18,
-    accent: '#F5365C',
-  },
-  {
-    id: 'serie-a',
-    name: 'Serie A',
-    shortName: 'Serie A',
-    country: 'Italy',
-    espn: 'ita.1',
-    csvDivision: 'I1',
-    newsQuery: 'Serie A football',
-    teams: 20,
-    accent: '#2DD4BF',
-  },
-  {
-    id: 'ligue-1',
-    name: 'Ligue 1',
-    shortName: 'Ligue 1',
-    country: 'France',
-    espn: 'fra.1',
-    csvDivision: 'F1',
-    newsQuery: 'Ligue 1 football',
-    teams: 18,
-    accent: '#38BDF8',
   },
   {
     id: 'champions-league',
@@ -96,6 +46,61 @@ export const LEAGUES: LeagueConfig[] = [
     newsQuery: 'Champions League football',
     teams: 36,
     accent: '#60A5FA',
+  },
+  {
+    id: 'la-liga',
+    name: 'LaLiga',
+    shortName: 'LaLiga',
+    country: 'Spain',
+    espn: 'esp.1',
+    csvDivision: 'SP1',
+    newsQuery: 'LaLiga football',
+    teams: 20,
+    accent: '#FF4D6D',
+  },
+  {
+    id: 'serie-a',
+    name: 'Serie A',
+    shortName: 'Serie A',
+    country: 'Italy',
+    espn: 'ita.1',
+    csvDivision: 'I1',
+    newsQuery: 'Serie A football',
+    teams: 20,
+    accent: '#2DD4BF',
+  },
+  {
+    id: 'bundesliga',
+    name: 'Bundesliga',
+    shortName: 'Bundesliga',
+    country: 'Germany',
+    espn: 'ger.1',
+    csvDivision: 'D1',
+    newsQuery: 'Bundesliga football',
+    teams: 18,
+    accent: '#F5365C',
+  },
+  {
+    id: 'ligue-1',
+    name: 'Ligue 1',
+    shortName: 'Ligue 1',
+    country: 'France',
+    espn: 'fra.1',
+    csvDivision: 'F1',
+    newsQuery: 'Ligue 1 football',
+    teams: 18,
+    accent: '#38BDF8',
+  },
+  {
+    id: 'eredivisie',
+    name: 'Eredivisie',
+    shortName: 'Eredivisie',
+    country: 'Netherlands',
+    espn: 'ned.1',
+    csvDivision: 'N1',
+    newsQuery: 'Eredivisie voetbal',
+    teams: 18,
+    accent: '#FF7A1A',
   },
 ];
 

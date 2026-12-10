@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     template: '%s · MatchMetricz',
   },
   description:
-    'Win, draw and loss probabilities for European football, built from a time-weighted Dixon-Coles goals model, Elo strength, form and market prices. Every prediction shows its reasoning, and the accuracy is published.',
+    'Win, draw and loss probabilities for European football, built from a time-weighted Dixon-Coles goals model, Elo strength, form and market prices. Every prediction shows its reasoning.',
   applicationName: 'MatchMetricz',
   openGraph: {
     title: 'MatchMetricz — Football Intelligence. Powered by Data.',

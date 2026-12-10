@@ -113,15 +113,17 @@ export function Paywall({
         )}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      {/* Only shipped features are listed. A column headed "what Premium
+          would add" is an advertisement for things that do not exist, and it
+          stays empty until there is something real to put in it. */}
+      <div className={`grid gap-4 ${paid.length ? 'md:grid-cols-2' : ''}`}>
         <FeatureList title="Free, and staying free" items={free} tone="free" />
-        <FeatureList title="What Premium would add" items={paid} tone="paid" />
+        {paid.length > 0 && <FeatureList title="What Premium would add" items={paid} tone="paid" />}
       </div>
 
       <p className="text-[11.5px] leading-relaxed text-faint">
-        Prices shown are illustrative. A subscription would never change a prediction: the model,
-        the reasoning and the published track record are the same for everyone, because a paywall
-        on the numbers would make the track record meaningless.
+        Prices shown are illustrative. A subscription would never change a prediction: the model
+        and its reasoning are the same for everyone.
       </p>
     </div>
   );

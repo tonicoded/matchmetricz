@@ -51,7 +51,13 @@ function Contender({
       >
         {team.shortName}
       </p>
-      <p className={`stat text-[40px] ${leading ? 'text-neon' : 'text-silver'}`}>{pct(value)}</p>
+      {/* Three tabular digits at 40px are wider than a third of a 320px phone,
+          and there are two of these side by side. The clamp holds 40px from
+          about 445px up and gives way below it, so the small screens keep the
+          crests their full size instead of the figure keeping its own. */}
+      <p className={`stat text-[clamp(30px,9vw,40px)] ${leading ? 'text-neon' : 'text-silver'}`}>
+        {pct(value)}
+      </p>
     </div>
   );
 }
@@ -64,7 +70,7 @@ function FeaturedPanel({ featured }: { featured: FeaturedFixture }) {
   const live = match.state === 'live';
 
   return (
-    <div className="relative flex flex-col justify-center px-6 py-8 sm:px-8 lg:py-9">
+    <div className="relative flex flex-col justify-center px-5 py-8 sm:px-8 lg:py-9">
       <div className="flex items-center justify-between gap-3">
         <span className="inline-flex items-center gap-2">
           {live ? (
@@ -142,12 +148,10 @@ function FeaturedPanel({ featured }: { featured: FeaturedFixture }) {
 export function Hero({
   fixtures,
   leagues,
-  accuracy,
   featured,
 }: {
   fixtures: number;
   leagues: number;
-  accuracy?: number;
   featured?: FeaturedFixture | null;
 }) {
   return (
@@ -164,21 +168,31 @@ export function Hero({
       />
 
       <div
-        className={`relative grid ${
-          featured ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]' : ''
+        /* grid-cols-1 is not cosmetic: a grid's implicit track is `auto`, which
+           refuses to go below its content's min-content width, so on a 320px
+           phone the hero pushed itself past the screen edge and the section's
+           overflow-hidden simply cut it off. An explicit minmax(0,1fr) track
+           lets it shrink. */
+        className={`relative grid grid-cols-1 ${
+          featured ? 'xl:grid-cols-[minmax(0,1fr)_minmax(0,420px)]' : ''
         }`}
       >
-        <div className="flex flex-col justify-center px-6 pb-9 pt-10 sm:px-10 sm:pt-12 lg:py-11">
+        <div className="flex flex-col justify-center px-5 pb-9 pt-10 sm:px-10 sm:pt-12 lg:py-11">
           <p className="eyebrow">Football intelligence</p>
 
-          <h1 className="display mt-3.5 text-[48px] text-chalk sm:text-[66px] lg:text-[76px]">
+          {/* "MatchMetricz" is one unbreakable word that cannot wrap, so every
+              size here has to fit the column it sits in, not the window. The
+              sidebar costs 252px from lg, and the featured panel another 420
+              from xl; each step down is the measured width of the word at that
+              size plus the padding around it. */}
+          <h1 className="display mt-3.5 text-[clamp(2rem,10.5vw,3rem)] text-chalk sm:text-[58px] lg:text-[66px] xl:text-[68px]">
             <span>Match</span>
             <span className="brand-text">Metricz</span>
           </h1>
 
           <p className="mt-5 max-w-[27rem] text-[14px] leading-relaxed text-silver sm:text-[15px]">
             A probability, a predicted scoreline and the reasoning behind it — for every fixture in
-            Europe&rsquo;s top competitions. We publish how often it is right.
+            Europe&rsquo;s top competitions.
           </p>
 
           <div className="mt-7 flex flex-wrap items-center gap-2.5">
@@ -186,8 +200,8 @@ export function Hero({
               Today&rsquo;s predictions
               <IconArrow className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
-            <Link href="/track-record" className="btn btn-ghost">
-              How accurate is it?
+            <Link href="/matches" className="btn btn-ghost">
+              Today&rsquo;s fixtures
             </Link>
           </div>
         </div>
@@ -204,14 +218,11 @@ export function Hero({
         {[
           { label: 'Fixtures modelled', value: String(fixtures) },
           { label: 'Competitions', value: String(leagues) },
-          {
-            label: accuracy ? '1X2 correct, measured' : 'Data sources',
-            value: accuracy ? `${(accuracy * 100).toFixed(1)}%` : 'Free',
-          },
+          { label: 'Data sources', value: 'Free' },
         ].map((item, index) => (
           <div
             key={item.label}
-            className={`px-6 py-4 sm:px-10 sm:py-5 ${index > 0 ? 'border-l border-line' : ''}`}
+            className={`px-4 py-4 sm:px-10 sm:py-5 ${index > 0 ? 'border-l border-line' : ''}`}
           >
             <dd className="stat text-[22px] text-chalk sm:text-[28px]">{item.value}</dd>
             <dt className="mt-1.5 text-[11px] font-medium leading-tight text-muted sm:text-[12px]">

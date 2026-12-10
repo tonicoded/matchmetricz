@@ -7,7 +7,7 @@
  *  rebuilt in weekly steps and reused across the matches inside that week —
  *  still strictly backwards-looking.
  *
- *  This module is also what powers the public Track record page: the figures
+ *  This module is what `npm run backtest` reports: the figures
  *  shown there are produced here, not stored and not hand-written. */
 
 import type { HistoricalMatch, LeagueId } from '../types';
