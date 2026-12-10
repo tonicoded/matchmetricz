@@ -416,6 +416,7 @@ scripts/
   probe-sources.ts    health check for every source
   backtest.ts         printed metrics per league
   tune.ts             weight sweep
+  ablate.ts           what each input is worth, one removed at a time
   sweep-shots.ts      shots-on-target experiment (negative result)
   sweep-market.ts     market-weight experiment (negative result)
   probe-reds.ts       where the red-card multipliers come from
