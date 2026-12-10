@@ -1,6 +1,11 @@
 /** Two questions the first sweep left open:
  *  1. does the shot weight hold up on a different window, or was it noise?
- *  2. the closing market beats us outright — are we weighting it enough? */
+ *  2. the market beats us outright — are we weighting it enough?
+ *
+ *  Note, added later: this script's premise named the closing line. It is
+ *  not. The parser reads football-data's plain odds columns, which are the
+ *  opening price; the C-prefixed twins are the close. `npm run experiment`
+ *  supersedes this. */
 import { LEAGUES } from '../lib/config/leagues';
 import { history } from '../lib/providers/history';
 import { backtestLeague, summarize } from '../lib/model/backtest';
@@ -49,7 +54,7 @@ async function main() {
   }
   const m = run(from);
   console.log(
-    `\nmarket alone (closing odds): acc ${((m.baselineAccuracy ?? 0) * 100).toFixed(2)}%  brier ${m.baselineBrier?.toFixed(4)}`,
+    `\nmarket alone (opening odds): acc ${((m.baselineAccuracy ?? 0) * 100).toFixed(2)}%  brier ${m.baselineBrier?.toFixed(4)}`,
   );
   setBlend({ marketWeight: BLEND.marketWeight });
 }

@@ -61,7 +61,7 @@ function scriptFor(fixture: CoachFixture) {
     },
     {
       q: 'Should I bet on it?',
-      a: 'That is not what this is. These are probability estimates with a measured track record, and over the window we tested the closing market beat them slightly more often than they beat it. Treat the number as a reading, not a tip.',
+      a: 'That is not what this is. These are probability estimates with a measured track record, and over the window we tested the market beat them slightly more often than they beat it. Treat the number as a reading, not a tip.',
     },
   ];
 }

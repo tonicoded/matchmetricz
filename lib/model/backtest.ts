@@ -29,7 +29,9 @@ export interface BacktestRow {
   hit: boolean;
   brier: number;
   logLoss: number;
-  /** Margin-free market probabilities from the CSV's closing odds, if present. */
+  /** Margin-free market probabilities from the CSV's opening odds, if
+   *  present. Opening, not closing: that is the price we could actually have
+   *  seen when the prediction was made. */
   market?: [number, number, number];
   marketHit?: boolean;
   marketBrier?: number;
@@ -113,7 +115,7 @@ export function backtestLeague(
       table: tableBefore(past, kickoff),
       market: market
         ? {
-            source: 'football-data.co.uk closing odds',
+            source: 'football-data.co.uk opening odds',
             home: match.oddsHome,
             draw: match.oddsDraw,
             away: match.oddsAway,

@@ -259,7 +259,7 @@ export function OddsBoardPanel({
         Books are numbered by margin, not named. Margin is what the book keeps: the
         amount by which its three prices add up to more than a certainty. The model&apos;s row is
         its break-even price, and the comparison strips that margin out of Book 1 first so the two
-        sit in the same units. A gap is not a finding: the closing market is usually the sharper
+        sit in the same units. A gap is not a finding: the market is usually the sharper
         forecaster, and our own backtest says so.
       </p>
     </div>
