@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Card, CardHeader, Crest, Empty, FormChips, LiveDot, PageHeader, SkeletonRows, pct } from '@/components/ui';
 import { KickoffTime } from '@/components/MatchCard';
+import { LiveRefresh } from '@/components/LiveRefresh';
 import { LivePanel, ProbabilityRing, RingLegend } from '@/components/Probability';
 import { WhyPanel } from '@/components/WhyPanel';
 import { ExpectedGoals, GoalMarkets, Scorelines } from '@/components/Scorelines';
@@ -21,7 +22,9 @@ import { teamKey } from '@/lib/providers/names';
 import { history } from '@/lib/providers/history';
 import type { LeagueId, Match, Prediction } from '@/lib/types';
 
-export const revalidate = 60;
+// Short, because these pages carry live scores. The browser also asks again
+// on a timer while a match is in progress — see components/LiveRefresh.
+export const revalidate = 15;
 
 /** Seasons of league CSV read for the head-to-head list. A decade: enough for
  *  roughly twenty meetings between two settled clubs, and past that the sides
@@ -130,6 +133,8 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
 
   return (
     <div className="flex flex-col gap-5">
+      {/* A match in progress has a score and a clock that both go stale. */}
+      {match.state === 'live' && <LiveRefresh />}
       <MatchHeader match={match} venue={venue} />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">

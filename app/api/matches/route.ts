@@ -7,7 +7,9 @@ import { soft } from '@/lib/providers/http';
 import { dateParam, intParam, leaguesFrom, ok } from '@/lib/api';
 import type { Match } from '@/lib/types';
 
-export const revalidate = 45;
+// Short, because these pages carry live scores. The browser also asks again
+// on a timer while a match is in progress — see components/LiveRefresh.
+export const revalidate = 15;
 export const maxDuration = 60;
 
 export async function GET(request: Request) {

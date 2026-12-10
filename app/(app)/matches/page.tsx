@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { LiveRefresh } from '@/components/LiveRefresh';
 import Link from 'next/link';
 import { Card, Empty, PageHeader, SkeletonRows } from '@/components/ui';
 import { MatchRow } from '@/components/MatchCard';
@@ -8,7 +9,9 @@ import { scoreboard } from '@/lib/providers/espn';
 import { predictMany } from '@/lib/model/engine';
 import type { LeagueId, Match } from '@/lib/types';
 
-export const revalidate = 60;
+// Short, because these pages carry live scores. The browser also asks again
+// on a timer while a match is in progress — see components/LiveRefresh.
+export const revalidate = 15;
 export const maxDuration = 60;
 
 export const metadata = { title: 'Matches' };
@@ -113,7 +116,7 @@ function LeagueFilter({ active, date, query }: { active: LeagueId | null; date: 
   };
 
   return (
-    <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+    <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 lg:flex-wrap lg:overflow-visible">
       <Link
         href={href(null)}
         className={`focus-ring shrink-0 rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors ${
@@ -173,6 +176,9 @@ async function DayFixtures({ date, league, query }: { date: Date; league: League
   }
 
   const upcoming = matches.filter((m) => m.state !== 'post');
+  // Only while something is actually being played: a refresh is a server
+  // render, and a day of finished fixtures has nothing to learn.
+  const anyLive = matches.some((m) => m.state === 'live');
   const predictions = upcoming.length
     ? await soft(() => predictMany(upcoming), new Map(), 'matches predictions')
     : new Map();
@@ -185,6 +191,7 @@ async function DayFixtures({ date, league, query }: { date: Date; league: League
 
   return (
     <div className="flex flex-col gap-4">
+      {anyLive && <LiveRefresh />}
       {grouped.map(({ config, rows }) => (
         <Card key={config.id}>
           <div className="flex items-center gap-2.5 px-4 pt-4 sm:px-5 sm:pt-5">

@@ -341,7 +341,9 @@ export async function scoreboard(leagueId: LeagueId, date?: Date): Promise<Match
   const payload = await fetchJson(`${SITE}/${config.espn}/scoreboard${query}`, {
     source: `ESPN ${config.espn} scoreboard`,
     // Live days refresh fast; archive days are effectively immutable.
-    revalidate: live ? 45 : 21_600,
+    // 15s while a match is on. The old 45 stacked on top of the page cache
+    // and a visitor could sit looking at a score two minutes old.
+    revalidate: live ? 15 : 21_600,
   });
   return parseEvents(payload, leagueId);
 }
@@ -695,7 +697,10 @@ export async function matchSummary(leagueId: LeagueId, eventId: string): Promise
   const config = requireLeague(leagueId);
   const payload = await fetchJson(`${SITE}/${config.espn}/summary?event=${encodeURIComponent(eventId)}`, {
     source: `ESPN ${config.espn} summary`,
-    revalidate: 120,
+    // The match page read this at 120s while fixture cards read the scoreboard
+    // at 45, so clicking a card could take you to an *older* score than the
+    // one you clicked. Both are short now, and the same kind of short.
+    revalidate: 20,
   });
   const parsed = SummarySchema.safeParse(payload);
   if (!parsed.success) return { match: null, h2h: [], form: {} };
