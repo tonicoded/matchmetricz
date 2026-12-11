@@ -442,7 +442,7 @@ export function ShotMap({ match, flow, tones }: { match: Match; flow: MatchFlow;
             })}
         </svg>
         <p className="mt-2 px-1 text-[11px] leading-relaxed text-faint">
-          xG per shot from our own model, fitted on every shot of this season across seven competitions by distance,
+          xG per shot from our own model, fitted on every shot of this season by distance,
           angle, body part and how the chance came about.
         </p>
       </div>

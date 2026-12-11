@@ -25,10 +25,10 @@ cache and throttle on our side so the browser never touches a third party.
 | `/scanner` | Every fixture in the next week. Press one and the scanner walks the model's six stages from 0 to 100%, then opens the full breakdown |
 | `/matches` | Fixtures and live scores by date and competition, with search |
 | `/match/[league]/[id]` | The core page: probabilities, predicted score, top 5 scorelines, O/U 2.5, BTTS, "why this prediction", both starting elevens drawn on a pitch, every bookmaker price beside the model's own, a bet builder that combines outcomes straight off the score grid, both sides' xG for and against with points against expected points, Premier League injuries and suspensions, H2H, form, home/away splits. Once a match starts: a match centre with win probability minute by minute, an xG race, momentum, a shot map, timeline, team stats and "deserved result?" |
-| `/team/[slug]` | Every club in the six domestic leagues: next match and prediction, fixture difficulty, title/top-N/relegation chances, finishing-position spread, xG trend, Premier League injuries, FAQ |
+| `/team/[slug]` | Every club in the nine domestic leagues: next match and prediction, fixture difficulty, title/top-N/relegation chances, finishing-position spread, xG trend, Premier League injuries, FAQ |
 | `/predictions` | Every upcoming fixture, sortable by confidence or kickoff |
 | `/value` | Value finder: every priced outcome where the goals model on its own disagrees with the margin-free market, with the quoted price, the fair price and the model's expected return at that price. Framed as disagreements, never tips |
-| `/title-race` | Season simulator for the six domestic leagues: title, top-N and bottom-N chances from 10,000 simulated seasons |
+| `/title-race` | Season simulator for the nine domestic leagues: title, top-N and bottom-N chances from 10,000 simulated seasons |
 | `/leagues/[league]` | Fixtures, the title race with every club's finishing-position spread, the xG table (points against expected points), standings, FAQ |
 | `/leagues` | Hub of competitions |
 | `/news` | Aggregated headlines from ESPN, Google News and publisher feeds |
@@ -159,6 +159,31 @@ multiplication would have said, so the reader can see the correlation.
 **Value finder** (`lib/value.ts`). Model-only probability is the market's plus
 the stored edge. Value is `model × price − 1`. Gaps of 12 points or more carry
 a note that the market usually knows something the model does not.
+
+## European competitions on one scale
+
+A domestic fit rates each club against its own league, so on its own it
+cannot tell whether the Eredivisie champions beat a mid-table LaLiga side.
+`lib/model/europe.ts` keeps every modelled club's domestic attack and defence
+and estimates, from four seasons of European results (Champions League,
+Europa League, Conference League and all their qualifiers, from ESPN):
+one strength offset per league, one rating for each club from a league we do
+not model, and the scoring level and home advantage of European football.
+The Champions League, Europa League and Conference League all predict on that
+scale. Domestic Elo and the league-position nudge are switched off there:
+both are measured within one league and mean nothing between two.
+
+Walk-forward on 1,695 European games since July 2025 (`npm run eval:europe`):
+
+| | log loss | Brier | accuracy |
+|---|---|---|---|
+| Base rates | 1.045 | 0.630 | 48.4% |
+| Pooled domestic fit (before) | 1.034 | 0.620 | 50.1% |
+| European scale | 0.954 | 0.564 | 57.0% |
+
+Finished seasons are stored in `data/europe-results.json`, so a cold start
+fetches only the current season. Rebuild it each summer with
+`npm run snapshot:europe -- --seasons 4`.
 
 ## Match centre and the shot xG model
 

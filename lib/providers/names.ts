@@ -12,10 +12,17 @@ const STOPWORDS = new Set([
 
 const DIACRITICS = /[̀-ͯ]/g;
 
+/** Letters that Unicode does not decompose into a base letter plus an accent,
+ *  so stripping accents alone drops them: "København" became "k benhavn". */
+const LETTERS: Record<string, string> = { ø: 'o', Ø: 'o', æ: 'ae', Æ: 'ae', ß: 'ss', ł: 'l', Ł: 'l', đ: 'd', Đ: 'd', ı: 'i', þ: 'th', ð: 'd' };
+export function transliterate(text: string): string {
+  return text.replace(/[øØæÆßłŁđĐıþð]/g, (c) => LETTERS[c] ?? c);
+}
+
 /** Lowercase, de-accented, punctuation- and suffix-free form of a club name. */
 export function teamKey(raw: string): string {
   if (!raw) return '';
-  const cleaned = raw
+  const cleaned = transliterate(raw)
     .normalize('NFD')
     .replace(DIACRITICS, '')
     .toLowerCase()
@@ -68,6 +75,14 @@ export const CANONICAL_NAMES: Record<string, string> = {
   marseille: 'Marseille',
   lyon: 'Lyon',
   monaco: 'AS Monaco',
+  'west brom': 'West Bromwich Albion',
+  qpr: 'Queens Park Rangers',
+  sporting: 'Sporting CP',
+  braga: 'Braga',
+  guimaraes: 'Vitória de Guimarães',
+  basaksehir: 'Istanbul Basaksehir',
+  fenerbahce: 'Fenerbahçe',
+  besiktas: 'Beşiktaş',
 };
 
 /** Explicit mappings, applied before and after suffix stripping.
@@ -286,6 +301,38 @@ const ALIASES: Record<string, string> = {
   'celtic': 'celtic',
   'galatasaray': 'galatasaray',
   'psv eindhoven cl': 'psv',
+
+  // --- Championship: football-data.co.uk and ClubElo shorten, ESPN does not ---
+  'west bromwich albion': 'west brom',
+  'west bromwich': 'west brom',
+  'queens park rangers': 'qpr',
+  'blackburn rovers': 'blackburn',
+  'bolton wanderers': 'bolton',
+  'charlton athletic': 'charlton',
+  'lincoln city': 'lincoln',
+  'derby county': 'derby',
+  'preston north end': 'preston',
+  preston: 'preston',
+
+  // --- Primeira Liga ---
+  'sp lisbon': 'sporting',
+  'sp braga': 'braga',
+  'sporting braga': 'braga',
+  'c d nacional': 'nacional',
+  'cd nacional': 'nacional',
+  'vitoria de guimaraes': 'guimaraes',
+  'vitoria guimaraes': 'guimaraes',
+
+  // --- Süper Lig ---
+  'amed sfk': 'amedspor',
+  amed: 'amedspor',
+  'istanbul basaksehir': 'basaksehir',
+  buyuksehyr: 'basaksehir',
+  'caykur rizespor': 'rizespor',
+  goztep: 'goztepe',
+  'corum fk': 'corum',
+  'erzurum bb': 'erzurumspor',
+  'gaziantep fk': 'gaziantep',
 };
 
 /** Prettiest available label for a canonical key. */

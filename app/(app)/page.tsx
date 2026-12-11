@@ -523,7 +523,7 @@ async function ToolsRow() {
             <li className="mt-1 text-[11.5px] text-faint">Premier League title, from 10,000 simulated seasons</li>
           </ul>
         ) : (
-          <p className="text-[13px] text-muted">Title, top-four and relegation chances for six leagues.</p>
+          <p className="text-[13px] text-muted">Title, promotion-zone and relegation chances for every league we model.</p>
         )}
       </Tool>
 

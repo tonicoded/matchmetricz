@@ -68,6 +68,17 @@ const LEAGUE_FEEDS: Record<LeagueId, Feed[]> = {
     { url: 'https://www.nu.nl/rss/Sport', source: 'NU.nl' },
     { url: 'https://www.voetbalprimeur.nl/rss/', source: 'VoetbalPrimeur' },
   ],
+  'europa-league': [
+    { url: 'https://feeds.bbci.co.uk/sport/football/europa-league/rss.xml', source: 'BBC Sport' },
+    { url: 'https://e00-marca.uecdn.es/rss/en/football/europa-league.xml', source: 'MARCA' },
+  ],
+  // No pictured feed found for these three; ESPN and Google News carry them.
+  'conference-league': [],
+  championship: [
+    { url: 'https://feeds.bbci.co.uk/sport/football/championship/rss.xml', source: 'BBC Sport' },
+  ],
+  'primeira-liga': [],
+  'super-lig': [],
 };
 
 /** Headlines that are clearly a different sport, which the wide Google News

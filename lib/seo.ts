@@ -4,6 +4,7 @@
  *  One file, so the address of the site and the shape of a match URL are
  *  decided in exactly one place. */
 
+import { transliterate } from './providers/names';
 import type { LeagueId, Match, Prediction } from './types';
 import { league as leagueConfig, LEAGUES } from './config/leagues';
 
@@ -24,7 +25,7 @@ export function absolute(path = '/'): string {
 
 /** "Paris Saint-Germain" → "paris-saint-germain". Accents folded, not dropped. */
 export function slugify(text: string): string {
-  return text
+  return transliterate(text)
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()

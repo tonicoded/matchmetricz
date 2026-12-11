@@ -81,3 +81,60 @@ describe('team pages', () => {
     expect(teamPath({ name: 'Bayern München' })).toBe('/team/bayern-munchen');
   });
 });
+
+import { europeanLeagueFit, fitEurope } from '../lib/model/europe';
+import type { LeagueFit } from '../lib/model/dixon-coles';
+
+describe('European scale', () => {
+  // Two leagues whose clubs look identical at home; abroad, league A wins.
+  const team = (id: string) => [id, { teamId: id, attack: 1.2, defence: 0.9, matches: 30, weight: 30 }] as const;
+  const domestic = {
+    leagueId: 'pooled',
+    teams: new Map([team('a1'), team('a2'), team('b1'), team('b2')]),
+    homeAdvantage: 1.25,
+    rho: -0.05,
+    baseline: 1.35,
+    matches: 100,
+    fittedAt: '',
+    logLikelihood: 0,
+  } as LeagueFit;
+  const leagueOf = new Map([['a1', 'premier-league'], ['a2', 'premier-league'], ['b1', 'eredivisie'], ['b2', 'eredivisie']]);
+  const games = Array.from({ length: 80 }, (_, i) => {
+    const aHome = i % 2 === 0;
+    const a = i % 4 < 2 ? 'a1' : 'a2';
+    const b = i % 3 === 0 ? 'b1' : 'b2';
+    return {
+      id: String(i),
+      date: new Date(Date.UTC(2026, 0, 1 + i)).toISOString(),
+      homeTeam: aHome ? a : b,
+      awayTeam: aHome ? b : a,
+      homeGoals: aHome ? 3 : 0,
+      awayGoals: aHome ? 0 : 2,
+      competition: 'test',
+    };
+  });
+  // A club from outside the modelled leagues that loses heavily to both.
+  const minnow = Array.from({ length: 10 }, (_, i) => ({
+    id: `m${i}`,
+    date: new Date(Date.UTC(2026, 3, 1 + i)).toISOString(),
+    homeTeam: i % 2 ? 'minnow' : 'b1',
+    awayTeam: i % 2 ? 'b1' : 'minnow',
+    homeGoals: i % 2 ? 0 : 4,
+    awayGoals: i % 2 ? 3 : 0,
+    competition: 'test',
+  }));
+  const fit = fitEurope(domestic, leagueOf, [...games, ...minnow], { asOf: new Date('2026-06-01') });
+
+  it('rates the league that wins abroad above the one that loses', () => {
+    expect(fit.offsets.get('premier-league')).toBe(0);
+    expect(fit.offsets.get('eredivisie')!).toBeLessThan(-0.2);
+  });
+
+  it('rates an outside club from its European games and keeps unseen clubs on the scale', () => {
+    const scaled = europeanLeagueFit(domestic, fit, leagueOf);
+    const b1 = scaled.teams.get('b1')!;
+    const minnowStrength = scaled.teams.get('minnow')!;
+    expect(minnowStrength.attack).toBeLessThan(b1.attack);
+    expect(scaled.fallback).toBeDefined();
+  });
+});

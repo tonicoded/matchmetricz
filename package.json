@@ -17,7 +17,9 @@
     "demo:live": "tsx scripts/demo-live.ts",
     "ablate": "tsx scripts/ablate.ts",
     "experiment": "tsx scripts/experiment.ts",
-    "fit:xg": "tsx scripts/fit-xg.ts"
+    "fit:xg": "tsx scripts/fit-xg.ts",
+    "snapshot:europe": "tsx scripts/snapshot-europe.ts",
+    "eval:europe": "tsx scripts/europe-eval.ts"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

@@ -35,6 +35,8 @@ export interface LeagueFit {
   fittedAt: string;
   /** Mean weighted log-likelihood per match — a fit-quality readout. */
   logLikelihood: number;
+  /** Strength for a club the fit has never seen. Average when unset. */
+  fallback?: TeamStrength;
 }
 
 export interface FitOptions {
@@ -398,7 +400,7 @@ export function expectedGoals(fit: LeagueFit, homeId: string, awayId: string) {
   const away = fit.teams.get(awayId);
   // An unseen club (newly promoted, or a Champions League visitor we have no
   // domestic history for) is treated as exactly average rather than dropped.
-  const average: TeamStrength = { teamId: 'average', attack: 1, defence: 1, matches: 0, weight: 0 };
+  const average: TeamStrength = fit.fallback ?? { teamId: 'average', attack: 1, defence: 1, matches: 0, weight: 0 };
   const h = home ?? average;
   const a = away ?? average;
   return {

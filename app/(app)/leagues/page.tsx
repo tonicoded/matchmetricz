@@ -30,7 +30,7 @@ export default function LeaguesPage({ searchParams }: { searchParams: { league?:
       <JsonLd nodes={[breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Competitions', path: '/leagues' }])]} />
       <PageHeader
         title="Competitions"
-        subtitle="Seven competitions, every fixture modelled. Pick one for its predictions, its table and the questions people ask about it."
+        subtitle={`${LEAGUES.length} competitions, every fixture modelled. Pick one for its predictions, its table and the questions people ask about it.`}
       />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {LEAGUES.map((config) => (

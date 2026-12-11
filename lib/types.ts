@@ -8,7 +8,12 @@ export type LeagueId =
   | 'bundesliga'
   | 'serie-a'
   | 'ligue-1'
-  | 'champions-league';
+  | 'champions-league'
+  | 'europa-league'
+  | 'conference-league'
+  | 'championship'
+  | 'primeira-liga'
+  | 'super-lig';
 
 export type MatchState = 'pre' | 'live' | 'post' | 'postponed';
 

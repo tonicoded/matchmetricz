@@ -263,7 +263,11 @@ export function blend(input: BlendInput): BlendResult {
     {
       key: 'base',
       label: 'Attack & defence model',
-      detail: `Dixon-Coles fit on ${input.fit.matches} league matches with time decay: ${base.home.toFixed(
+      detail: `${
+        input.fit.leagueId === 'europe'
+          ? `Dixon-Coles fit on ${input.fit.matches} league matches, put on one European scale from four seasons of European results`
+          : `Dixon-Coles fit on ${input.fit.matches} league matches with time decay`
+      }: ${base.home.toFixed(
         2,
       )} v ${base.away.toFixed(2)} expected goals before any adjustment.${
         base.known.home && base.known.away ? '' : ' One side has little league history, so it is treated as average.'
