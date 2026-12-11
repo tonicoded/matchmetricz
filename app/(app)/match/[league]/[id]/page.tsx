@@ -513,7 +513,7 @@ async function Availability({ match, tones, index }: { match: Match; tones: Retu
       index={index}
       kicker="Team news"
       title="Injuries & suspensions"
-      intro="From the Premier League's official fantasy game, which flags every injured, doubtful and suspended player with a chance of playing. Shown for context: absences are not yet a model input."
+      intro="Every injured, doubtful and suspended player, with their chance of playing and how big a part of the side they usually are. Shown for context: absences are not yet a model input."
     >
       <AvailabilityPanel match={match} tones={tones} home={all.get(match.home.id)} away={all.get(match.away.id)} />
     </Section>

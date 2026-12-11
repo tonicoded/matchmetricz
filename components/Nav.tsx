@@ -8,7 +8,6 @@ import {
   IconClose,
   IconCoach,
   IconDashboard,
-  IconInfo,
   IconMatches,
   IconMenu,
   IconNews,
@@ -31,9 +30,6 @@ const PRIMARY = [
   { href: '/leagues', label: 'Competitions', short: 'Leagues', Icon: IconTable },
 ];
 
-const SECONDARY = [
-  { href: '/about-data', label: 'About the data', short: 'Data', Icon: IconInfo },
-];
 
 /** Five is the most a tab bar fits before the labels start truncating. The
  *  rest live in the sheet behind the menu button. */
@@ -101,29 +97,11 @@ export function Sidebar() {
         ))}
       </nav>
 
-      <hr className="rule my-4" />
 
-      <nav className="flex flex-col gap-0.5" aria-label="More">
-        {SECONDARY.map((item) => (
-          <NavLink key={item.href} {...item} active={isActive(pathname, item.href)} />
-        ))}
-      </nav>
-
-      <Link
-        href="/about-data"
-        className="focus-ring group mt-auto block overflow-hidden rounded-[18px] border border-white/[0.08] bg-gradient-to-br from-neon/[0.12] via-white/[0.02] to-transparent p-4 transition-colors hover:border-neon/30"
-      >
-        <p className="flex items-center gap-2 text-[12.5px] font-semibold text-chalk">
-          <span className="h-1.5 w-1.5 rounded-full bg-neon shadow-[0_0_10px_rgba(28,223,51,0.9)]" />
-          Every number, explained
-        </p>
-        <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
-          Goals model, Elo, form and the market, on free and open data. See how it all fits together.
-        </p>
-        <p className="mt-2.5 text-[11.5px] font-semibold text-neon transition-transform group-hover:translate-x-0.5">
-          How it works →
-        </p>
-      </Link>
+      <p className="mt-auto flex gap-3 px-3 text-[11.5px] text-faint">
+        <Link href="/terms" className="hover:text-silver">Terms</Link>
+        <Link href="/privacy" className="hover:text-silver">Privacy</Link>
+      </p>
     </aside>
   );
 }
@@ -177,7 +155,7 @@ export function MobileHeader() {
               </button>
             </div>
             <nav className="flex flex-col gap-0.5" aria-label="Main">
-              {[...PRIMARY, ...SECONDARY].map((item) => (
+              {PRIMARY.map((item) => (
                 <NavLink
                   key={item.href}
                   {...item}
@@ -186,6 +164,10 @@ export function MobileHeader() {
                 />
               ))}
             </nav>
+            <p className="mt-auto flex gap-4 px-3 pt-4 text-[12px] text-faint">
+              <Link href="/terms" onClick={() => setOpen(false)} className="hover:text-silver">Terms</Link>
+              <Link href="/privacy" onClick={() => setOpen(false)} className="hover:text-silver">Privacy</Link>
+            </p>
           </div>
         </div>
       )}

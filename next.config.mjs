@@ -10,6 +10,9 @@ const nextConfig = {
       { protocol: 'https', hostname: 'www.thesportsdb.com' },
     ],
   },
+  async redirects() {
+    return [{ source: '/about-data', destination: '/terms', permanent: true }];
+  },
   async headers() {
     return [
       {

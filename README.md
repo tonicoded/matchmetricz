@@ -32,7 +32,7 @@ cache and throttle on our side so the browser never touches a third party.
 | `/leagues` | Hub of competitions |
 | `/news` | Aggregated headlines from ESPN, Google News and publisher feeds |
 | `/coach` | AI Coach, as a preview. Written answers, real figures, nothing generated |
-| `/about-data` | Every source, what it is used for, and how the model works |
+| `/terms`, `/privacy` | Terms of Service (including third-party data attribution) and Privacy Policy. Data sources are not shown elsewhere in the UI; `/about-data` redirects to `/terms` |
 
 A REST API sits under `/api` so a future iOS or Android client can reuse the
 exact same backend:

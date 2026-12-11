@@ -85,7 +85,7 @@ export function XgLeagueTable({ rows, teams }: { rows: XgRow[]; teams: TeamLooku
         </table>
       </div>
       <p className="border-t border-line bg-black/20 px-5 py-3 text-[11.5px] leading-relaxed text-faint sm:px-6">
-        Ordered by expected points. Expected goals per match come from football-data.co.uk, from this season on.
+        Ordered by expected points.
         A big gap between points and expected points usually narrows as the season goes on.
       </p>
     </div>

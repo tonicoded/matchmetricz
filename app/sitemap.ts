@@ -31,7 +31,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absolute('/leagues'), lastModified: now, changeFrequency: 'daily', priority: 0.8 },
     { url: absolute('/scanner'), lastModified: now, changeFrequency: 'daily', priority: 0.6 },
     { url: absolute('/news'), lastModified: now, changeFrequency: 'hourly', priority: 0.6 },
-    { url: absolute('/about-data'), changeFrequency: 'monthly', priority: 0.5 },
+    { url: absolute('/terms'), changeFrequency: 'yearly', priority: 0.2 },
+    { url: absolute('/privacy'), changeFrequency: 'yearly', priority: 0.2 },
     { url: absolute('/coach'), changeFrequency: 'monthly', priority: 0.3 },
     ...LEAGUES.map((config) => ({
       url: absolute(leaguePath(config.id)),
