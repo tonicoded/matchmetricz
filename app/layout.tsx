@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Archivo, Inter } from 'next/font/google';
 import './globals.css';
+import { Analytics } from '@vercel/analytics/next';
 import { JsonLd } from '@/components/JsonLd';
 import { organizationLd, SITE_URL, websiteLd } from '@/lib/seo';
 
@@ -97,6 +98,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-svh antialiased">
         <JsonLd nodes={[organizationLd(), websiteLd()]} />
         {children}
+        <Analytics />
       </body>
     </html>
   );
