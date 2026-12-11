@@ -6,6 +6,8 @@ import { displayName } from '@/lib/providers/names';
 import { Crest } from '../ui';
 import { Hint } from '../analysis/parts';
 import type { TeamLookup } from './TitleRace';
+import Link from 'next/link';
+import { teamPath } from '@/lib/teams';
 
 export function XgLeagueTable({ rows, teams }: { rows: XgRow[]; teams: TeamLookup }) {
   const spread = Math.max(4, ...rows.map((r) => Math.abs(r.points - r.expectedPoints)));
@@ -49,7 +51,11 @@ export function XgLeagueTable({ rows, teams }: { rows: XgRow[]; teams: TeamLooku
                   <td className="px-2 py-2.5">
                     <span className="flex min-w-0 items-center gap-2.5">
                       <Crest src={t?.crest} alt={name} size={20} />
-                      <span className="truncate font-semibold text-chalk">{name}</span>
+                      {t?.name ? (
+                        <Link href={teamPath(t)} className="truncate font-semibold text-chalk hover:underline">{name}</Link>
+                      ) : (
+                        <span className="truncate font-semibold text-chalk">{name}</span>
+                      )}
                     </span>
                   </td>
                   <td className="px-2 py-2.5 text-right tabular text-muted">{r.played}</td>

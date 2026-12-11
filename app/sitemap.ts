@@ -4,6 +4,7 @@ import { soft } from '@/lib/providers/http';
 import { scoreboardRange } from '@/lib/providers/espn';
 import { absolute, leaguePath, matchPath } from '@/lib/seo';
 import type { Match } from '@/lib/types';
+import { clubDirectory, teamPath } from '@/lib/teams';
 
 /** Rebuilt hourly: fixtures are added days ahead and results land every
  *  evening, and a sitemap that lags those is a sitemap Google stops trusting. */
@@ -16,9 +17,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const from = new Date(now.getTime() - 7 * DAY);
   const to = new Date(now.getTime() + 14 * DAY);
 
-  const batches = await Promise.all(
+  const [batches, clubs] = await Promise.all([
+    Promise.all(
     LEAGUES.map((config) => soft(() => scoreboardRange(config.id, from, to), [] as Match[], `sitemap ${config.id}`)),
-  );
+    ),
+    soft(() => clubDirectory(), new Map(), 'sitemap clubs'),
+  ]);
   const seen = new Set<string>();
   const matches = batches.flat().filter((m) => (seen.has(m.id) ? false : (seen.add(m.id), true)));
 
@@ -55,5 +59,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     };
   });
 
-  return [...pages, ...fixtures];
+  const teams: MetadataRoute.Sitemap = [...clubs.values()].map((club) => ({
+    url: absolute(teamPath(club.team)),
+    lastModified: now,
+    changeFrequency: 'daily' as const,
+    priority: 0.8,
+  }));
+
+  return [...pages, ...teams, ...fixtures];
 }

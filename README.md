@@ -24,7 +24,8 @@ cache and throttle on our side so the browser never touches a third party.
 | `/` | Hero, featured fixture, sharpest reading on the board, strongest call per competition, news, coach preview, then today's live or next fixtures and the table |
 | `/scanner` | Every fixture in the next week. Press one and the scanner walks the model's six stages from 0 to 100%, then opens the full breakdown |
 | `/matches` | Fixtures and live scores by date and competition, with search |
-| `/match/[league]/[id]` | The core page: probabilities, predicted score, top 5 scorelines, O/U 2.5, BTTS, "why this prediction", both starting elevens drawn on a pitch, every bookmaker price beside the model's own, a bet builder that combines outcomes straight off the score grid, both sides' xG for and against with points against expected points, Premier League injuries and suspensions, H2H, form, home/away splits |
+| `/match/[league]/[id]` | The core page: probabilities, predicted score, top 5 scorelines, O/U 2.5, BTTS, "why this prediction", both starting elevens drawn on a pitch, every bookmaker price beside the model's own, a bet builder that combines outcomes straight off the score grid, both sides' xG for and against with points against expected points, Premier League injuries and suspensions, H2H, form, home/away splits. Once a match starts: a match centre with win probability minute by minute, an xG race, momentum, a shot map, timeline, team stats and "deserved result?" |
+| `/team/[slug]` | Every club in the six domestic leagues: next match and prediction, fixture difficulty, title/top-N/relegation chances, finishing-position spread, xG trend, Premier League injuries, FAQ |
 | `/predictions` | Every upcoming fixture, sortable by confidence or kickoff |
 | `/value` | Value finder: every priced outcome where the goals model on its own disagrees with the margin-free market, with the quoted price, the fair price and the model's expected return at that price. Framed as disagreements, never tips |
 | `/title-race` | Season simulator for the six domestic leagues: title, top-N and bottom-N chances from 10,000 simulated seasons |
@@ -158,6 +159,27 @@ multiplication would have said, so the reader can see the correlation.
 **Value finder** (`lib/value.ts`). Model-only probability is the market's plus
 the stored edge. Value is `model × price − 1`. Gaps of 12 points or more carry
 a note that the market usually knows something the model does not.
+
+## Match centre and the shot xG model
+
+`lib/providers/espn-centre.ts` reads the match summary ESPN already serves:
+every shot from the commentary with its pitch coordinates (0-100, attacking
+towards x = 100), key events, corners and the box score. `lib/model/shotxg.ts`
+gives each shot an expected-goals value from a logistic regression on
+distance, goal-mouth angle, header, fast break, corner, set piece and direct
+free kick; penalties take a fixed rate. Refit it with:
+
+```bash
+npm run fit:xg -- --from 2026-08-01 --cache /tmp/espn-summaries
+```
+
+and paste the printed `XG_MODEL` block into `lib/model/shotxg.ts`. The current
+fit uses 18,191 shots, scoring a held-out log loss of 0.2747 against 0.3254 for the
+base rate. `lib/model/matchflow.ts` turns the shots and events into the xG
+race, momentum, the in-play win probability (the same in-play model as the
+live badge, anchored to the pre-match prediction) and the "deserved result"
+read, which replays every chance as an independent coin flip. None of this
+feeds a prediction.
 
 ---
 

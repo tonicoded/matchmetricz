@@ -184,7 +184,7 @@ type Outcomes = { home: number; draw: number; away: number };
  *  the pre-match blend knew and layers the new information on top. When the
  *  two inputs are identical the ratio is one and the prior comes back
  *  untouched, which is the property that matters. */
-function anchor(now: Outcomes, atKickoff: Outcomes, prior: Outcomes): Outcomes {
+export function anchor(now: Outcomes, atKickoff: Outcomes, prior: Outcomes): Outcomes {
   const keys = ['home', 'draw', 'away'] as const;
   const raw = keys.map((key) => {
     const base = atKickoff[key];

@@ -17,6 +17,8 @@ import { Glossary } from '@/components/analysis/Glossary';
 import { BetBuilder } from '@/components/analysis/BetBuilder';
 import { XgDuel } from '@/components/analysis/Underlying';
 import { AvailabilityPanel } from '@/components/analysis/Availability';
+import { DeservedCard, MomentumChart, ShotMap, TeamStats, Timeline, WinProbabilityChart, XgRaceChart } from '@/components/analysis/MatchCentre';
+import { matchFlow } from '@/lib/model/matchflow';
 import { Section } from '@/components/analysis/parts';
 import { SectionNav } from '@/components/analysis/client';
 import { teamTones } from '@/components/analysis/tone';
@@ -176,6 +178,7 @@ async function loadMatch(leagueId: LeagueId, id: string) {
     },
     venue: summary.venue ?? match.venue,
     lineups: summary.lineups,
+    centre: summary.centre,
   };
 }
 
@@ -208,7 +211,15 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
   const data = await loadMatch(leagueId, id);
   if (!data) notFound();
 
-  const { match, prediction, h2h, espnH2h, form, splits, elo, rows, badge, grid, builderGrid, xg, venue, lineups } = data;
+  const { match, prediction, h2h, espnH2h, form, splits, elo, rows, badge, grid, builderGrid, xg, venue, lineups, centre } = data;
+  const flow =
+    match.state !== 'pre' && centre && (centre.shots.length > 0 || centre.events.some((e) => e.score))
+      ? matchFlow(centre, prediction, {
+          finished: match.state === 'post',
+          currentMinute: match.minute,
+          finalScore: match.score,
+        })
+      : null;
   const config = leagueConfig(leagueId);
   const tones = teamTones(match.home, match.away);
   const breakdown = goalBreakdown(grid);
@@ -278,6 +289,7 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
   const nav = [
     { id: 'verdict', label: 'Verdict' },
     ...(prediction.live ? [{ id: 'live', label: 'Live' }] : []),
+    ...(flow ? [{ id: 'centre', label: 'Match centre' }] : []),
     { id: 'why', label: 'Why' },
     { id: 'goals', label: 'Scores & goals' },
     ...(showBuilder ? [{ id: 'builder', label: 'Bet builder' }] : []),
@@ -333,6 +345,30 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
               <CardHeader title="Live right now" meta={<LiveDot label={match.clock ?? `${prediction.live.minute}'`} />} />
               <LivePanel prediction={prediction} homeName={home} awayName={away} />
             </Card>
+          </Section>
+        )}
+
+        {flow && centre && (
+          <Section
+            id="centre"
+            index={match.state === 'live' ? 'LIVE' : 'FT'}
+            kicker={match.state === 'live' ? 'Match centre · live' : 'Match centre'}
+            title={match.state === 'live' ? 'How the match is unfolding' : 'How the match played out'}
+            intro="Every shot, goal and card, turned into the chances each side created, the momentum of the game, and how the win probability moved minute by minute."
+          >
+            <div className="flex flex-col gap-5">
+              <DeservedCard match={match} flow={flow} tones={tones} />
+              <WinProbabilityChart match={match} flow={flow} events={centre.events} tones={tones} />
+              <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 [&>*]:min-w-0">
+                <XgRaceChart match={match} flow={flow} tones={tones} />
+                <MomentumChart match={match} flow={flow} tones={tones} />
+              </div>
+              <ShotMap match={match} flow={flow} tones={tones} />
+              <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 xl:items-start [&>*]:min-w-0">
+                <Timeline match={match} centre={centre} />
+                <TeamStats match={match} stats={centre.stats} tones={tones} />
+              </div>
+            </div>
           </Section>
         )}
 

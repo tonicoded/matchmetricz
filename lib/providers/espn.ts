@@ -5,6 +5,7 @@
  *  Swapping this file out must not require touching a single component. */
 
 import { z } from 'zod';
+import { parseCentre, type MatchCentre } from './espn-centre';
 import type { FormEntry, LineupPlayer, Lineups, Match, MatchState, MarketOdds, NewsItem, OddsBoard, PlayerMatchStats, StandingRow, Standings, Team, TeamLineup } from '../types';
 import type { LeagueId } from '../types';
 import { requireLeague, leagueByEspn } from '../config/leagues';
@@ -614,6 +615,8 @@ export interface MatchSummary {
   form: Record<string, FormEntry[]>;
   venue?: string;
   attendance?: number;
+  /** Shots with coordinates, key events and team stats. Empty before kick-off. */
+  centre?: MatchCentre;
 }
 
 /** The handful of per-player figures ESPN publishes on a match.
@@ -785,6 +788,11 @@ export async function matchSummary(leagueId: LeagueId, eventId: string): Promise
   // One price, unnamed for the same reason as the board below.
   const price = parseOdds(oddsBlock);
   const gameInfo = parsed.data.gameInfo as Record<string, any> | undefined;
+  const competitors: any[] = header?.competitions?.[0]?.competitors ?? [];
+  const homeName = competitors.find((c) => c.homeAway === 'home')?.team?.displayName;
+  const awayName = competitors.find((c) => c.homeAway === 'away')?.team?.displayName;
+  const centre =
+    homeName && awayName ? parseCentre(payload as Record<string, any>, homeName, awayName) ?? undefined : undefined;
 
   return {
     match: headerEvent?.success ? toMatch(headerEvent.data, leagueId) : null,
@@ -794,6 +802,7 @@ export async function matchSummary(leagueId: LeagueId, eventId: string): Promise
     form: parseLastFive(parsed.data.lastFiveGames),
     venue: gameInfo?.venue?.fullName,
     attendance: typeof gameInfo?.attendance === 'number' ? gameInfo.attendance : undefined,
+    centre,
   };
 }
 

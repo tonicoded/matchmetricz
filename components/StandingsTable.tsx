@@ -1,4 +1,6 @@
+import Link from 'next/link';
 import type { Standings } from '@/lib/types';
+import { hasTeamPage, teamPath } from '@/lib/teams';
 import { Crest, Empty } from './ui';
 
 export function StandingsTable({
@@ -9,6 +11,7 @@ export function StandingsTable({
     return <Empty title="No table available" detail="The standings source did not return a table for this competition." />;
   }
   const rows = limit ? group.rows.slice(0, limit) : group.rows;
+  const linked = standings ? hasTeamPage(standings.leagueId) : false;
 
   return (
     <div className="overflow-x-auto">
@@ -38,7 +41,13 @@ export function StandingsTable({
               <td className="py-2.5 pr-2">
                 <span className="flex items-center gap-2.5">
                   <Crest src={row.team.crest} alt={row.team.shortName} size={20} />
-                  <span className="truncate font-medium text-silver">{row.team.shortName}</span>
+                  {linked ? (
+                    <Link href={teamPath(row.team)} className="truncate font-medium text-silver hover:text-chalk hover:underline">
+                      {row.team.shortName}
+                    </Link>
+                  ) : (
+                    <span className="truncate font-medium text-silver">{row.team.shortName}</span>
+                  )}
                 </span>
               </td>
               <td className="py-2.5 px-2 text-right tabular text-muted">{row.played}</td>

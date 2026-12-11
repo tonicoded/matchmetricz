@@ -6,6 +6,7 @@ import type { SeasonSimulation, SimTeam } from '@/lib/model/simulate';
 import { displayName } from '@/lib/providers/names';
 import { Crest } from '../ui';
 import { Hint } from '../analysis/parts';
+import { teamPath } from '@/lib/teams';
 
 export function chance(p: number): string {
   if (p <= 0) return '–';
@@ -19,7 +20,7 @@ export type TeamLookup = Map<string, Pick<Team, 'name' | 'shortName' | 'crest'>>
 
 function nameOf(teams: TeamLookup, id: string) {
   const t = teams.get(id);
-  return { name: t?.shortName || t?.name || displayName(id), crest: t?.crest };
+  return { name: t?.shortName || t?.name || displayName(id), crest: t?.crest, href: t?.name ? teamPath(t) : null };
 }
 
 /** The three likeliest champions, as big cards. */
@@ -155,7 +156,7 @@ function Row({
   relegation: number;
   showDistribution: boolean;
 }) {
-  const { name, crest } = nameOf(teams, t.teamId);
+  const { name, crest, href } = nameOf(teams, t.teamId);
   const zoneLine = index === top - 1 ? 'border-b-white/20' : index === n - relegation - 1 ? 'border-b-loss/40' : 'border-b-white/[0.04]';
   const peak = Math.max(...t.positions);
   return (
@@ -164,7 +165,11 @@ function Row({
       <td className="px-2 py-2.5">
         <span className="flex min-w-0 items-center gap-2.5">
           <Crest src={crest} alt={name} size={20} />
-          <span className="truncate font-semibold text-chalk">{name}</span>
+          {href ? (
+            <Link href={href} className="truncate font-semibold text-chalk hover:underline">{name}</Link>
+          ) : (
+            <span className="truncate font-semibold text-chalk">{name}</span>
+          )}
         </span>
       </td>
       <td className="px-2 py-2.5 text-right tabular text-silver">{t.points}</td>

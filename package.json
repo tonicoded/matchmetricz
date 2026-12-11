@@ -16,7 +16,8 @@
     "probe:reds": "tsx scripts/probe-reds.ts",
     "demo:live": "tsx scripts/demo-live.ts",
     "ablate": "tsx scripts/ablate.ts",
-    "experiment": "tsx scripts/experiment.ts"
+    "experiment": "tsx scripts/experiment.ts",
+    "fit:xg": "tsx scripts/fit-xg.ts"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

@@ -26,7 +26,11 @@ ${LEAGUES.map((l) => `- [${l.name} predictions](${absolute(leaguePath(l.id))}): 
 
 ## Match pages
 
-Each fixture has its own page at ${absolute('/match/{competition}/{id}-{home}-vs-{away}')} with the verdict in plain English, the probability waterfall, a scoreline heatmap, model-versus-market comparison, a bet builder that combines outcomes from the score distribution, expected goals (xG) form, Premier League injuries and suspensions, team comparison, head to head and line-ups.
+Each fixture has its own page at ${absolute('/match/{competition}/{id}-{home}-vs-{away}')} with the verdict in plain English, the probability waterfall, a scoreline heatmap, model-versus-market comparison, a bet builder that combines outcomes from the score distribution, expected goals (xG) form, Premier League injuries and suspensions, team comparison, head to head and line-ups. Once a match kicks off the page adds a match centre: win probability minute by minute, an expected goals race from every shot, a shot map, momentum, the timeline and team stats, and after the final whistle whether the result was deserved.
+
+## Team pages
+
+Every club in a domestic league we cover has a page at ${absolute('/team/{club}')} (for example ${absolute('/team/arsenal')}) with its next match and prediction, the difficulty of its coming fixtures, title, top-four and relegation chances, the spread of finishing positions, expected goals trend and, in the Premier League, injuries and suspensions.
 
 ## Optional
 

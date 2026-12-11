@@ -6,6 +6,7 @@ import { IconClock } from '../icons';
 import { Countdown, LocalKickoff } from './client';
 import { ProbabilityStrip } from './parts';
 import { alpha, type Tones } from './tone';
+import { hasTeamPage, teamPath } from '@/lib/teams';
 
 function ordinal(n: number): string {
   const s = n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th';
@@ -108,7 +109,7 @@ export function MatchHero({
 
         {/* Teams and the centre */}
         <div className="mt-6 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:mt-8 sm:gap-6">
-          <Side team={match.home} tone={tones.home} row={rows.home} form={form.home} align="home" />
+          <Side team={match.home} tone={tones.home} row={rows.home} form={form.home} align="home" leagueId={match.leagueId} />
           <div className="text-center">
             {match.score && match.state !== 'pre' ? (
               <p className="display text-[52px] text-chalk sm:text-[88px]">
@@ -125,7 +126,7 @@ export function MatchHero({
               <p className="mt-1.5 text-[11px] uppercase tracking-[0.14em] text-faint">{match.statusDetail}</p>
             )}
           </div>
-          <Side team={match.away} tone={tones.away} row={rows.away} form={form.away} align="away" />
+          <Side team={match.away} tone={tones.away} row={rows.away} form={form.away} align="away" leagueId={match.leagueId} />
         </div>
 
         {/* The answer, in one strip */}
@@ -153,7 +154,9 @@ function Side({
   row,
   form,
   align,
+  leagueId,
 }: {
+  leagueId: Match['leagueId'];
   team: Match['home'];
   tone: string;
   row?: StandingRow;
@@ -182,8 +185,17 @@ function Side({
       </div>
       <div className="min-w-0 max-w-full">
         <p className="display truncate text-[18px] leading-tight text-chalk sm:text-[30px]">
-          <span className="sm:hidden">{team.shortName}</span>
-          <span className="hidden sm:inline">{team.name}</span>
+          {hasTeamPage(leagueId) ? (
+            <Link href={teamPath(team)} className="hover:underline decoration-white/30 underline-offset-4">
+              <span className="sm:hidden">{team.shortName}</span>
+              <span className="hidden sm:inline">{team.name}</span>
+            </Link>
+          ) : (
+            <>
+              <span className="sm:hidden">{team.shortName}</span>
+              <span className="hidden sm:inline">{team.name}</span>
+            </>
+          )}
         </p>
         <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2 text-[11.5px] text-muted sm:text-[12.5px]">
           <span className="font-semibold uppercase tracking-wide" style={{ color: tone }}>
