@@ -9,6 +9,7 @@ import {
   EdgeCard,
   FeaturedPrediction,
   HeroBanner,
+  HeroStatRow,
   Strapline,
   type EdgeReading,
 } from '@/components/Showcase';
@@ -32,7 +33,13 @@ export const maxDuration = 60;
 export default function DashboardPage() {
   return (
     <div className="flex flex-col gap-5">
-      <HeroBanner />
+      <HeroBanner
+        stats={
+          <Suspense fallback={<div className="h-[78px]" />}>
+            <HeroStats />
+          </Suspense>
+        }
+      />
 
       <Suspense fallback={<Skeleton className="h-[220px] rounded-[var(--r-lg)]" />}>
         <LeadRow />
@@ -70,6 +77,26 @@ function CardSkeleton({ title }: { title: string }) {
       <CardHeader title={title} />
       <SkeletonRows rows={3} />
     </Card>
+  );
+}
+
+/** Counted, not claimed: fixtures in the week ahead, matches in play right
+ *  now, and the competitions and sources behind them. */
+async function HeroStats() {
+  const [fixtures, today] = await Promise.all([
+    soft(() => upcomingMatches(7), [] as Match[], 'hero fixtures'),
+    Promise.all(LEAGUES.map((config) => soft(() => scoreboard(config.id), [] as Match[], `hero ${config.id}`))),
+  ]);
+  const live = today.flat().filter((match) => match.state === 'live').length;
+  return (
+    <HeroStatRow
+      items={[
+        { value: String(fixtures.length), label: 'Fixtures modelled this week' },
+        { value: String(live), label: live === 1 ? 'Match live now' : 'Matches live now', live: live > 0 },
+        { value: String(LEAGUES.length), label: 'Competitions' },
+        { value: '5', label: 'Seasons of history per league' },
+      ]}
+    />
   );
 }
 

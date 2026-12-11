@@ -103,45 +103,6 @@ function Header({ match }: { match: Match }) {
   );
 }
 
-/** Model probability against the sharpest book on the board, outcome by
- *  outcome. The sharpest book is the one taking the smallest margin, which is
- *  the closest thing on a free feed to a fair price. */
-function EdgeStrip({ prediction, sharpest }: { prediction: Prediction; sharpest: MarketOdds }) {
-  const implied = sharpest.implied;
-  if (!implied) return null;
-
-  const rows = OUTCOMES.map((key) => ({
-    key,
-    model: prediction.probabilities[key],
-    market: implied[key],
-    diff: prediction.probabilities[key] - implied[key],
-  }));
-
-  return (
-    <div className="grid grid-cols-3 gap-2 px-3 pb-3 pt-3 sm:px-4">
-      {rows.map((row) => (
-        <div key={row.key} className="rounded-[11px] border border-line bg-white/[0.018] px-2.5 py-2.5">
-          <p className="eyebrow !text-[9.5px]">
-            {row.key === 'home' ? 'Home' : row.key === 'draw' ? 'Draw' : 'Away'}
-          </p>
-          <p className="mt-1.5 text-[17px] font-semibold tabular leading-none text-chalk">
-            {pct(row.model, 1)}
-          </p>
-          <p className="mt-1.5 text-[10.5px] tabular text-faint">market {pct(row.market, 1)}</p>
-          <p
-            className={`mt-0.5 text-[10.5px] font-semibold tabular ${
-              row.diff > 0.02 ? 'text-neon' : row.diff < -0.02 ? 'text-loss' : 'text-muted'
-            }`}
-          >
-            {row.diff > 0 ? '+' : ''}
-            {(row.diff * 100).toFixed(1)} pts
-          </p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function Totals({ books, prediction }: { books: MarketOdds[]; prediction: Prediction }) {
   const book = books.find((b) => b.over25 && b.under25);
   if (!book?.over25 || !book.under25) return null;
@@ -190,7 +151,6 @@ export function OddsBoardPanel({
   }
 
   const best = bestPrices(books);
-  const sharpest = books[0];
 
   return (
     <div>
@@ -244,10 +204,6 @@ export function OddsBoardPanel({
             </tr>
           </tbody>
         </table>
-      </div>
-
-      <div className="border-t border-line">
-        <EdgeStrip prediction={prediction} sharpest={sharpest} />
       </div>
 
       <Totals books={books} prediction={prediction} />

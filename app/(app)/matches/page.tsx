@@ -188,7 +188,7 @@ async function DayFixtures({ date, league, query }: { date: Date; league: League
   })).filter((group) => group.rows.length > 0);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="grid items-start gap-4 xl:grid-cols-2">
       {anyLive && <LiveRefresh />}
       {grouped.map(({ config, rows }) => (
         <Card key={config.id}>
@@ -198,7 +198,7 @@ async function DayFixtures({ date, league, query }: { date: Date; league: League
             <span className="text-[11.5px] text-faint">{config.country}</span>
             <span className="ml-auto text-[11.5px] tabular text-faint">{rows.length}</span>
           </div>
-          <div className="grid gap-1 p-2 sm:grid-cols-2 sm:p-3 2xl:grid-cols-3">
+          <div className="grid gap-1 p-2 sm:grid-cols-2 sm:p-3">
             {rows.map((match) => (
               <MatchRow key={match.id} match={match} prediction={predictions.get(match.id)} />
             ))}

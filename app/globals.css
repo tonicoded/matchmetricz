@@ -77,12 +77,32 @@ html {
 }
 
 body {
-  background: var(--ground);
+  background:
+    radial-gradient(1100px 560px at 78% -8%, rgba(28, 223, 51, 0.075), transparent 62%),
+    radial-gradient(900px 520px at -8% 6%, rgba(80, 140, 255, 0.045), transparent 60%),
+    var(--ground);
+  background-attachment: fixed;
   color: var(--chalk);
   font-feature-settings: 'cv05', 'cv08', 'ss03';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   letter-spacing: -0.011em;
+}
+
+/* A faint measuring grid behind everything, faded out towards the bottom so
+   it reads as atmosphere at the top of a page and disappears under content. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 60% 0%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse 80% 60% at 60% 0%, #000 20%, transparent 75%);
 }
 
 ::selection {
@@ -133,10 +153,12 @@ body {
   /* ---------------------------------------------------------------- surface */
   .card {
     position: relative;
-    border-radius: var(--r-lg);
-    background: var(--raised);
+    border-radius: var(--r-xl);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 120px),
+      #171d19;
     border: 1px solid var(--line);
-    box-shadow: var(--edge);
+    box-shadow: var(--edge), 0 18px 40px -28px rgba(0, 0, 0, 0.9);
   }
 
   /* A panel set into a card: darker, no light along its top edge. Reads as a
@@ -406,6 +428,127 @@ body {
     100% {
       transform: translateX(100%);
     }
+  }
+}
+
+
+@layer components {
+  /* ------------------------------------------------------------ analysis */
+  /* Section heading on the analysis page: a numbered kicker in mono, then
+     the title in the house display face. The numbers turn a long page into
+     a sequence a reader can keep their place in. */
+  .section-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .section-kicker b {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--neon);
+  }
+
+  /* Glass: the surface for anything sitting on a coloured backdrop. */
+  .glass {
+    background: rgba(14, 19, 16, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+  }
+
+  /* The verdict panel's border: a thin neon-to-transparent rim. */
+  .rim-neon {
+    position: relative;
+  }
+  .rim-neon::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(135deg, rgba(57, 255, 20, 0.55), rgba(28, 223, 51, 0.08) 35%, transparent 60%, rgba(255, 255, 255, 0.08));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+
+  /* An explanation on demand. Hover on a pointer, focus on a phone. */
+  .hint {
+    position: relative;
+    display: inline-flex;
+    vertical-align: middle;
+    cursor: help;
+    color: var(--faint);
+    border-radius: 999px;
+    outline: none;
+  }
+  .hint:hover,
+  .hint:focus-visible {
+    color: var(--chalk);
+  }
+  .hint-bubble {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 8px);
+    z-index: 40;
+    width: max-content;
+    max-width: 260px;
+    transform: translate(-50%, 4px);
+    opacity: 0;
+    pointer-events: none;
+    border-radius: 12px;
+    border: 1px solid var(--line-strong);
+    background: #0f1411;
+    padding: 9px 11px;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.45;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--silver);
+    box-shadow: 0 14px 40px -10px rgba(0, 0, 0, 0.85);
+    transition: opacity 0.15s ease, transform 0.15s ease;
+    white-space: normal;
+    text-align: left;
+  }
+  .hint:hover .hint-bubble,
+  .hint:focus .hint-bubble {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  .neon-text {
+    color: var(--neon);
+    text-shadow: 0 0 28px rgba(28, 223, 51, 0.45);
+  }
+
+  /* Sticky in-page navigation. */
+  .section-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    padding: 7px 13px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .section-tab:hover {
+    color: var(--chalk);
+  }
+  .section-tab[data-active='true'] {
+    background: var(--chalk);
+    color: #080a09;
   }
 }
 

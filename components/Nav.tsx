@@ -60,7 +60,9 @@ function NavLink({
       onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
       className={`focus-ring relative flex items-center gap-3 rounded-[11px] px-3 py-2 text-[13.5px] font-medium transition-colors ${
-        active ? 'bg-white/[0.07] text-chalk' : 'text-muted hover:text-chalk'
+        active
+          ? 'bg-gradient-to-r from-white/[0.11] to-white/[0.025] text-chalk shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]'
+          : 'text-muted hover:bg-white/[0.03] hover:text-chalk'
       }`}
     >
       {/* A short white bar marks the current page. It used to be neon, which
@@ -81,7 +83,7 @@ function NavLink({
 export function Sidebar() {
   const pathname = usePathname();
   return (
-    <aside className="sticky top-0 hidden h-svh w-[252px] shrink-0 flex-col border-r border-line px-4 py-5 lg:flex">
+    <aside className="sticky top-0 hidden h-svh w-[252px] shrink-0 flex-col border-r border-line bg-black/25 px-4 py-5 backdrop-blur-xl lg:flex">
       {/* The logo mark is 2.6:1, so the full wordmark at `md` overruns a rail
           this narrow and the final letters get clipped. */}
       <div className="pb-7 pl-1">
@@ -102,6 +104,21 @@ export function Sidebar() {
         ))}
       </nav>
 
+      <Link
+        href="/about-data"
+        className="focus-ring group mt-auto block overflow-hidden rounded-[18px] border border-white/[0.08] bg-gradient-to-br from-neon/[0.12] via-white/[0.02] to-transparent p-4 transition-colors hover:border-neon/30"
+      >
+        <p className="flex items-center gap-2 text-[12.5px] font-semibold text-chalk">
+          <span className="h-1.5 w-1.5 rounded-full bg-neon shadow-[0_0_10px_rgba(28,223,51,0.9)]" />
+          Every number, explained
+        </p>
+        <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
+          Goals model, Elo, form and the market, on free and open data. See how it all fits together.
+        </p>
+        <p className="mt-2.5 text-[11.5px] font-semibold text-neon transition-transform group-hover:translate-x-0.5">
+          How it works →
+        </p>
+      </Link>
     </aside>
   );
 }

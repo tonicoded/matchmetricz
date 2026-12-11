@@ -3,6 +3,8 @@ import type { Match, Prediction } from '@/lib/types';
 import { league } from '@/lib/config/leagues';
 import { Crest, LiveDot, pct, shownProbabilities } from './ui';
 import { ScanButton } from './ScanButton';
+import { ConfidenceGauge } from './analysis/parts';
+import { tierOf } from '@/lib/explain';
 
 export function matchHref(match: Match) {
   return `/match/${match.leagueId}/${match.id}`;
@@ -196,7 +198,7 @@ export function MatchTile({ match, prediction }: { match: Match; prediction?: Pr
   return (
     <OpenMatch
       match={match}
-      className="focus-ring tap group flex min-w-[246px] flex-1 flex-col rounded-[var(--r-md)] border border-line bg-white/[0.025] p-3.5"
+      className="focus-ring tap group flex min-w-[246px] flex-1 flex-col rounded-[18px] border border-line bg-gradient-to-b from-white/[0.045] to-white/[0.015] p-4"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="truncate text-[11px] font-medium text-faint">{config?.shortName}</span>
@@ -326,11 +328,12 @@ export function PredictionCard({ match, prediction }: { match: Match; prediction
 
   const pick =
     call === 'draw' ? 'Draw' : call === 'home' ? match.home.shortName : match.away.shortName;
+  const tier = tierOf(probabilities);
 
   return (
     <OpenMatch
       match={match}
-      className="focus-ring tap group flex flex-col rounded-[var(--r-md)] border border-line bg-white/[0.025] p-3.5"
+      className="focus-ring tap group flex flex-col rounded-[18px] border border-line bg-gradient-to-b from-white/[0.045] to-white/[0.015] p-4"
     >
       <div className="flex items-center justify-between gap-2 text-[11px]">
         <span className="flex min-w-0 items-center gap-1.5 font-medium text-faint">
@@ -361,12 +364,16 @@ export function PredictionCard({ match, prediction }: { match: Match; prediction
         />
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-3 border-t border-line pt-2.5 text-[11.5px]">
-        <span className="min-w-0 truncate text-muted">
-          Calls <span className="font-semibold text-silver">{pick}</span>
+      <div className="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3 text-[11.5px]">
+        <span className="flex min-w-0 items-center gap-2.5">
+          <ConfidenceGauge level={tier.level} size="sm" />
+          <span className="min-w-0">
+            <span className="block truncate font-semibold text-chalk">{pick === 'Draw' ? 'Draw' : `${pick} to win`}</span>
+            <span className="block truncate text-[10.5px] text-faint">{tier.label}</span>
+          </span>
         </span>
-        <span className="shrink-0 text-muted">
-          <span className="tabular font-semibold text-silver">
+        <span className="shrink-0 text-right">
+          <span className="stat block rounded-[7px] bg-white/[0.06] px-2 py-1 text-[13px] text-chalk">
             {prediction.predictedScore.home}&ndash;{prediction.predictedScore.away}
           </span>
         </span>
