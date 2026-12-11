@@ -462,7 +462,7 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
       <p className="mt-2 text-[11.5px] leading-relaxed text-faint">
         {config?.name} · Model {prediction.modelVersion} · Generated{' '}
         <time dateTime={prediction.generatedAt} suppressHydrationWarning>
-          {new Date(prediction.generatedAt).toLocaleString()}
+          {new Date(prediction.generatedAt).toLocaleString('en-GB')}
         </time>
         {prediction.frozen ? ' · Frozen at kick-off' : ''}. These are statistical estimates.
       </p>

@@ -39,8 +39,8 @@ export function LocalKickoff({ iso }: { iso: string }) {
   useEffect(() => {
     const date = new Date(iso);
     setText({
-      time: date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
-      date: date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }),
+      time: date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+      date: date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }),
     });
   }, [iso]);
   return (

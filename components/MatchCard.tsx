@@ -19,8 +19,8 @@ export function KickoffTime({ iso, withDate = false }: { iso: string; withDate?:
   return (
     <time dateTime={iso} suppressHydrationWarning className="tabular">
       {withDate
-        ? date.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-        : date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
+        ? date.toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+        : date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
     </time>
   );
 }
