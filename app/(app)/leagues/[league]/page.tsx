@@ -10,6 +10,11 @@ import { LEAGUES, isLeagueId, league as leagueConfig } from '@/lib/config/league
 import { soft } from '@/lib/providers/http';
 import { leagueBadge, standings } from '@/lib/providers/espn';
 import { predictMany, upcomingMatches } from '@/lib/model/engine';
+import { leagueXgTable, seasonSimulation } from '@/lib/model/season';
+import type { SeasonSimulation } from '@/lib/model/simulate';
+import type { XgRow } from '@/lib/model/xg';
+import { chance, SimulationTable, TitleContenders, type TeamLookup } from '@/components/season/TitleRace';
+import { XgLeagueTable } from '@/components/season/XgTable';
 import { callOf, outcomeName, tierOf } from '@/lib/explain';
 import { breadcrumbLd, faqLd, itemListLd, LEAGUE_KEYWORDS, leaguePath, SITE_NAME } from '@/lib/seo';
 import type { LeagueId, Match, Prediction, Standings } from '@/lib/types';
@@ -28,8 +33,8 @@ export function generateStaticParams() {
 export function generateMetadata({ params }: Params): Metadata {
   const config = leagueConfig(params.league);
   if (!config) return { title: 'Competition' };
-  const title = `${config.name} Predictions, Fixtures & Table`;
-  const description = `${config.name} predictions for every upcoming fixture: win, draw and loss chances, likeliest scores, over/under and both teams to score, plus the live ${config.shortName} table. Every number explained.`;
+  const title = `${config.name} Predictions, Title Odds & xG Table`;
+  const description = `${config.name} predictions for every upcoming fixture, title and relegation chances from 10,000 simulated seasons, and the expected goals table. Win, draw and loss chances, likeliest scores, over/under and both teams to score. Every number explained.`;
   return {
     title,
     description,
@@ -72,11 +77,16 @@ export default function LeaguePage({ params }: Params) {
 
 async function LeagueBody({ leagueId }: { leagueId: LeagueId }) {
   const config = leagueConfig(leagueId)!;
-  const [fixtures, table, badge] = await Promise.all([
+  const [fixtures, table, badge, sim, xg] = await Promise.all([
     soft(() => upcomingMatches(14, [leagueId]), [] as Match[], `league fixtures ${leagueId}`),
     soft(() => standings(leagueId), null, `league standings ${leagueId}`),
     soft(() => leagueBadge(leagueId), undefined, `league badge ${leagueId}`),
+    soft(() => seasonSimulation(leagueId), null, `season sim ${leagueId}`),
+    soft(() => leagueXgTable(leagueId), [] as XgRow[], `xg table ${leagueId}`),
   ]);
+  const teams: TeamLookup = new Map(
+    (table?.groups.flatMap((g) => g.rows) ?? []).map((r) => [r.team.id, r.team]),
+  );
   const predictions = fixtures.length
     ? await soft(() => predictMany(fixtures), new Map<string, Prediction>(), 'league predictions')
     : new Map<string, Prediction>();
@@ -84,7 +94,7 @@ async function LeagueBody({ leagueId }: { leagueId: LeagueId }) {
     .map((match) => ({ match, prediction: predictions.get(match.id) }))
     .filter((row): row is { match: Match; prediction: Prediction } => Boolean(row.prediction));
 
-  const faq = buildFaq(config.name, config.shortName, table, rows);
+  const faq = buildFaq(config.name, config.shortName, table, rows, sim, teams);
 
   return (
     <>
@@ -131,7 +141,21 @@ async function LeagueBody({ leagueId }: { leagueId: LeagueId }) {
         </p>
       </header>
 
-      <section aria-labelledby="fixtures">
+      <nav aria-label="On this page" className="sticky top-[57px] z-20 -mx-1 flex gap-1.5 overflow-x-auto bg-ink/80 px-1 py-2 backdrop-blur-xl lg:top-[67px]">
+        {[
+          { id: 'fixtures', label: 'Fixtures' },
+          ...(sim ? [{ id: 'title-race', label: 'Title race' }] : []),
+          ...(xg.length ? [{ id: 'xg-table', label: 'xG table' }] : []),
+          { id: 'table', label: 'Table' },
+          ...(faq.length ? [{ id: 'faq', label: 'Questions' }] : []),
+        ].map((item) => (
+          <a key={item.id} href={`#${item.id}`} className="section-tab shrink-0">
+            {item.label}
+          </a>
+        ))}
+      </nav>
+
+      <section aria-labelledby="fixtures" className="scroll-mt-[120px]">
         <h2 id="fixtures" className="display mb-4 text-[26px] text-chalk sm:text-[32px]">
           Upcoming {config.shortName} fixtures
         </h2>
@@ -148,7 +172,44 @@ async function LeagueBody({ leagueId }: { leagueId: LeagueId }) {
         )}
       </section>
 
-      <section aria-labelledby="table">
+      {sim && (
+        <section aria-labelledby="title-race" className="scroll-mt-[120px]">
+          <p className="section-kicker">
+            <b>Season simulator</b>
+            <span aria-hidden className="h-px w-6 bg-white/20" />
+            {sim.runs.toLocaleString('en-GB')} seasons played out
+          </p>
+          <h2 id="title-race" className="display mb-2 mt-2.5 text-[26px] text-chalk sm:text-[32px]">
+            {config.shortName} title race &amp; relegation odds
+          </h2>
+          <p className="mb-5 max-w-[70ch] text-[13.5px] leading-relaxed text-muted">
+            The model plays every remaining fixture {sim.runs.toLocaleString('en-GB')} times, drawing each score from
+            its own prediction for that match, and counts where every club finishes. {sim.roundsLeft} rounds to go.
+          </p>
+          <div className="flex flex-col gap-4">
+            <TitleContenders sim={sim} teams={teams} accent={config.accent} />
+            <SimulationTable sim={sim} teams={teams} />
+          </div>
+        </section>
+      )}
+
+      {xg.length > 0 && (
+        <section aria-labelledby="xg-table" className="scroll-mt-[120px]">
+          <p className="section-kicker">
+            <b>Underlying numbers</b>
+          </p>
+          <h2 id="xg-table" className="display mb-2 mt-2.5 text-[26px] text-chalk sm:text-[32px]">
+            {config.shortName} xG table
+          </h2>
+          <p className="mb-5 max-w-[70ch] text-[13.5px] leading-relaxed text-muted">
+            The league ordered by the quality of chances each club creates and gives away, rather than by results.
+            Clubs far above their expected points have been lucky or clinical; clubs far below, the opposite.
+          </p>
+          <XgLeagueTable rows={xg} teams={teams} />
+        </section>
+      )}
+
+      <section aria-labelledby="table" className="scroll-mt-[120px]">
         <h2 id="table" className="display mb-4 text-[26px] text-chalk sm:text-[32px]">
           {config.shortName} table
         </h2>
@@ -158,7 +219,7 @@ async function LeagueBody({ leagueId }: { leagueId: LeagueId }) {
       </section>
 
       {faq.length > 0 && (
-        <section aria-labelledby="faq">
+        <section aria-labelledby="faq" className="scroll-mt-[120px]">
           <h2 id="faq" className="display mb-4 text-[26px] text-chalk sm:text-[32px]">
             {config.shortName} questions
           </h2>
@@ -211,8 +272,26 @@ function buildFaq(
   short: string,
   table: Standings | null,
   rows: { match: Match; prediction: Prediction }[],
+  sim: SeasonSimulation | null,
+  teams: TeamLookup,
 ): { q: string; a: string }[] {
   const out: { q: string; a: string }[] = [];
+  const named = (id: string) => teams.get(id)?.name ?? id;
+  if (sim) {
+    const byTitle = [...sim.teams].sort((a, b) => b.title - a.title);
+    const [fav, second] = byTitle;
+    out.push({
+      q: `Who will win the ${name}?`,
+      a: `${named(fav.teamId)} are favourites: they win the title in ${chance(fav.title)} of ${sim.runs.toLocaleString('en-GB')} simulated seasons, ahead of ${named(second.teamId)} at ${chance(second.title)}, with a projected ${Math.round(fav.expectedPoints)} points.`,
+    });
+    if (sim.zones.relegation > 0) {
+      const down = [...sim.teams].sort((a, b) => b.relegation - a.relegation).slice(0, sim.zones.relegation);
+      out.push({
+        q: `Who will finish in the bottom ${sim.zones.relegation} of the ${name}?`,
+        a: `Most likely ${down.map((t) => `${named(t.teamId)} (${chance(t.relegation)})`).join(', ')}, based on ${sim.runs.toLocaleString('en-GB')} simulations of the remaining ${sim.remaining} fixtures.`,
+      });
+    }
+  }
   const group = table?.groups[0]?.rows ?? [];
   if (group.length >= 2) {
     const [first, second] = group;

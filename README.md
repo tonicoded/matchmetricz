@@ -24,9 +24,12 @@ cache and throttle on our side so the browser never touches a third party.
 | `/` | Hero, featured fixture, sharpest reading on the board, strongest call per competition, news, coach preview, then today's live or next fixtures and the table |
 | `/scanner` | Every fixture in the next week. Press one and the scanner walks the model's six stages from 0 to 100%, then opens the full breakdown |
 | `/matches` | Fixtures and live scores by date and competition, with search |
-| `/match/[league]/[id]` | The core page: probabilities, predicted score, top 5 scorelines, O/U 2.5, BTTS, "why this prediction", both starting elevens drawn on a pitch, every bookmaker price beside the model's own, H2H, form, home/away splits |
+| `/match/[league]/[id]` | The core page: probabilities, predicted score, top 5 scorelines, O/U 2.5, BTTS, "why this prediction", both starting elevens drawn on a pitch, every bookmaker price beside the model's own, a bet builder that combines outcomes straight off the score grid, both sides' xG for and against with points against expected points, Premier League injuries and suspensions, H2H, form, home/away splits |
 | `/predictions` | Every upcoming fixture, sortable by confidence or kickoff |
-| `/leagues` | Live standings per competition |
+| `/value` | Value finder: every priced outcome where the goals model on its own disagrees with the margin-free market, with the quoted price, the fair price and the model's expected return at that price. Framed as disagreements, never tips |
+| `/title-race` | Season simulator for the six domestic leagues: title, top-N and bottom-N chances from 10,000 simulated seasons |
+| `/leagues/[league]` | Fixtures, the title race with every club's finishing-position spread, the xG table (points against expected points), standings, FAQ |
+| `/leagues` | Hub of competitions |
 | `/news` | Aggregated headlines from ESPN, Google News and publisher feeds |
 | `/coach` | AI Coach, as a preview. Written answers, real figures, nothing generated |
 | `/about-data` | Every source, what it is used for, and how the model works |
@@ -58,6 +61,7 @@ All free, all keyless. Verified end to end by `npm run probe`.
 | **football-data.co.uk** | Training data: five seasons per league with shots, shots on target, corners, cards and bookmaker prices | Static CSVs. This is what the model is fitted on and graded against. The plain odds columns are the opening price and the `C`-prefixed twins are the close; we read the opening ones, because hours before kick-off that is the kind of price we could really have seen. Closing is sharper every time (Avg 0.5704 against 0.5720 Brier over 6,174 matches) and the two differ by more than two points in 48% of fixtures. `HxG`/`AxG` arrived in 2026/27 and are complete in all six leagues (791 of 791 rows on 2026-12-10); every earlier season is missing them. Parsed and carried, but not yet fed to the model — four months is not enough history to walk an xG fit forward and prove it beats goals. |
 | **Google News RSS** | Tops the feed up with publishers nobody else indexes | UK edition on purpose: a US edition returns gridiron for "football". It carries no picture for any item, so it is only ever used to fill the places the feeds below cannot. |
 | **Publisher RSS** | The feed itself, one per competition plus six global: BBC Sport (per league), Sky Sports, MARCA, 90min, Football365, FourFourTwo, Football España, Football Italia, Bundesliga, RMC Sport, NU.nl, VoetbalPrimeur | Every feed here was picked for two things: it answers us, and it attaches a picture to each item. Read politely, cached 15 minutes. |
+| **Fantasy Premier League** | Injured, doubtful and suspended players with a chance of playing and a news line, plus each player's season minutes and xG + xA | `bootstrap-static`, keyless, about 1.8 MB, cached 30 minutes. Premier League only. Shown on the match page for context; not a model input, because there is no history of these flags to grade an adjustment against. |
 | **ClubElo** | Optional cross-check on team strength | Plain HTTP and frequently unreachable, so the model never depends on it — we compute our own Elo from match history instead. |
 
 > ⚠️ ESPN's API is unofficial and can change shape without notice. Everything it
@@ -123,6 +127,37 @@ show you an *older* score than the card you came from. They now share a clock.
 in play. It calls `router.refresh()` every 20 seconds while the tab is visible,
 and once immediately when you come back to the tab, so a phone left in a pocket
 costs nothing and shows the current score the moment you look at it.
+
+---
+
+## Season simulator, xG and the bet builder
+
+**Season simulator** (`lib/model/simulate.ts`). The table and the remaining
+fixtures both come from the current season's CSV, so a match can never count
+as played and still to come: every home-and-away pairing not yet in the file
+is a fixture left. Each gets the same prediction a match page would show, minus
+the market (nobody prices April yet), and 10,000 seasons are drawn from each
+fixture's full score grid so goal difference breaks ties properly. Seeded, so a
+cached run and a fresh one agree. About 0.3s for a 20-team league, cached 6h.
+Zones are plain positions (`zones` in `lib/config/leagues.ts`), deliberately not
+named after the European places they lead to.
+
+**xG** (`lib/model/xg.ts`). One season of HxG/AxG is still too little to fit
+on, so xG describes rather than predicts: an xG table ordered by expected
+points (each match replayed from its two xG figures as Poisson rates) and, on
+the match page, each side's last eight matches of chances created and
+conceded.
+
+**Bet builder** (`lib/model/builder.ts`). A combination is the summed
+probability of every scoreline that satisfies all its parts, so correlated
+parts ("win" and "over 2.5") are handled exactly rather than multiplied. The
+grid is first scaled region by region so its home/draw/away equal the
+published, market-blended numbers. The page also shows what naive
+multiplication would have said, so the reader can see the correlation.
+
+**Value finder** (`lib/value.ts`). Model-only probability is the market's plus
+the stored edge. Value is `model × price − 1`. Gaps of 12 points or more carry
+a note that the market usually knows something the model does not.
 
 ---
 

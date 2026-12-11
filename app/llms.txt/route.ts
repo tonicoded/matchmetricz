@@ -16,7 +16,9 @@ The model is a time-weighted Dixon-Coles goals model fitted on five seasons of l
 
 - [Football predictions](${absolute('/predictions')}): every upcoming fixture with its probabilities, sortable by confidence
 - [Fixtures and live scores](${absolute('/matches')}): fixtures and results by date and competition
-- [Competitions](${absolute('/leagues')}): predictions and tables per competition
+- [Title race and relegation odds](${absolute('/title-race')}): title, top-four and relegation chances for every club from 10,000 simulated seasons
+- [Value finder](${absolute('/value')}): fixtures where the model and the bookmakers disagree most, with fair prices
+- [Competitions](${absolute('/leagues')}): predictions, title odds, expected goals (xG) table and standings per competition
 - [How the model works](${absolute('/about-data')}): every data source and modelling step
 
 ## Competitions
@@ -25,7 +27,7 @@ ${LEAGUES.map((l) => `- [${l.name} predictions](${absolute(leaguePath(l.id))}): 
 
 ## Match pages
 
-Each fixture has its own page at ${absolute('/match/{competition}/{id}-{home}-vs-{away}')} with the verdict in plain English, the probability waterfall, a scoreline heatmap, model-versus-market comparison, team comparison, head to head and line-ups.
+Each fixture has its own page at ${absolute('/match/{competition}/{id}-{home}-vs-{away}')} with the verdict in plain English, the probability waterfall, a scoreline heatmap, model-versus-market comparison, a bet builder that combines outcomes from the score distribution, expected goals (xG) form, Premier League injuries and suspensions, team comparison, head to head and line-ups.
 
 ## Optional
 

@@ -18,6 +18,11 @@ export interface LeagueConfig {
    *  than as seven alerts. The originals were picked individually and sat at
    *  full chroma, which is most of why a filter rail looked loud. */
   accent: string;
+  /** Table zones the season simulator reports on: the top `top` places and
+   *  the bottom `relegation` places. Plain positions, deliberately not named
+   *  after the European competitions they lead to, because those allocations
+   *  change with coefficients and cup winners. Null for knockout formats. */
+  zones: { top: number; relegation: number } | null;
 }
 
 /** Add a league by adding one row here. Nothing else in the app hardcodes a league.
@@ -37,6 +42,7 @@ export const LEAGUES: LeagueConfig[] = [
     newsQuery: 'Premier League football',
     teams: 20,
     accent: '#7D72EA',
+    zones: { top: 4, relegation: 3 },
   },
   {
     id: 'champions-league',
@@ -50,6 +56,7 @@ export const LEAGUES: LeagueConfig[] = [
     newsQuery: 'Champions League football',
     teams: 36,
     accent: '#5B8DEF',
+    zones: null,
   },
   {
     id: 'la-liga',
@@ -61,6 +68,7 @@ export const LEAGUES: LeagueConfig[] = [
     newsQuery: 'LaLiga football',
     teams: 20,
     accent: '#E8617A',
+    zones: { top: 4, relegation: 3 },
   },
   {
     id: 'serie-a',
@@ -72,6 +80,7 @@ export const LEAGUES: LeagueConfig[] = [
     newsQuery: 'Serie A football',
     teams: 20,
     accent: '#35BFAE',
+    zones: { top: 4, relegation: 3 },
   },
   {
     id: 'bundesliga',
@@ -83,6 +92,7 @@ export const LEAGUES: LeagueConfig[] = [
     newsQuery: 'Bundesliga football',
     teams: 18,
     accent: '#E05A52',
+    zones: { top: 4, relegation: 2 },
   },
   {
     id: 'ligue-1',
@@ -94,6 +104,7 @@ export const LEAGUES: LeagueConfig[] = [
     newsQuery: 'Ligue 1 football',
     teams: 18,
     accent: '#4FA8DE',
+    zones: { top: 4, relegation: 2 },
   },
   {
     id: 'eredivisie',
@@ -105,6 +116,7 @@ export const LEAGUES: LeagueConfig[] = [
     newsQuery: 'Eredivisie voetbal',
     teams: 18,
     accent: '#E8913F',
+    zones: { top: 2, relegation: 2 },
   },
 ];
 

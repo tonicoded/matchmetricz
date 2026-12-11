@@ -24,6 +24,10 @@ import { eloTable, predictMany, upcomingMatches } from '@/lib/model/engine';
 import { ratingOf } from '@/lib/model/elo';
 import { pct } from '@/components/ui';
 import type { Match, Prediction } from '@/lib/types';
+import { seasonSimulation } from '@/lib/model/season';
+import { chance } from '@/components/season/TitleRace';
+import { valueLabel, valueReadings } from '@/lib/value';
+import { Crest } from '@/components/ui';
 
 // Short, because these pages carry live scores. The browser also asks again
 // on a timer while a match is in progress — see components/LiveRefresh.
@@ -55,6 +59,10 @@ export default function DashboardPage() {
       </Suspense>
 
       <Strapline />
+
+      <Suspense fallback={<Skeleton className="h-[300px] rounded-[var(--r-lg)]" />}>
+        <ToolsRow />
+      </Suspense>
 
       <Suspense fallback={<CardSkeleton title="Today" />}>
         <TodaySection />
@@ -425,5 +433,145 @@ async function TableWidget() {
         <StandingsTable standings={table} limit={6} compact />
       </div>
     </Card>
+  );
+}
+
+/* ------------------------------------------------------------- tools row */
+
+/** The three newer readouts, each with a live number from today's data so the
+ *  card is a preview of the page rather than an advert for it. */
+async function ToolsRow() {
+  const [sim, table, fixtures] = await Promise.all([
+    soft(() => seasonSimulation('premier-league'), null, 'home sim'),
+    soft(() => standings('premier-league'), null, 'home sim standings'),
+    soft(() => upcomingMatches(7), [] as Match[], 'home value fixtures'),
+  ]);
+  const pre = fixtures.filter((m) => m.state === 'pre').slice(0, 60);
+  const predictions = pre.length
+    ? await soft(() => predictMany(pre), new Map<string, Prediction>(), 'home value predictions')
+    : new Map<string, Prediction>();
+  const readings = pre
+    .flatMap((m) => {
+      const p = predictions.get(m.id);
+      return p ? valueReadings(m, p) : [];
+    })
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 3);
+  const teams = new Map((table?.groups.flatMap((g) => g.rows) ?? []).map((r) => [r.team.id, r.team]));
+  const contenders = sim ? [...sim.teams].sort((a, b) => b.title - a.title).slice(0, 3) : [];
+  const featured = pre.find((m) => predictions.has(m.id));
+
+  const Tool = ({
+    href,
+    kicker,
+    title,
+    children,
+    glow,
+  }: {
+    href: string;
+    kicker: string;
+    title: string;
+    children: React.ReactNode;
+    glow: string;
+  }) => (
+    <Link
+      href={href}
+      className="focus-ring group card relative flex flex-col overflow-hidden px-5 py-5 transition-colors hover:border-white/20 sm:px-6"
+    >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -right-16 -top-20 h-52 w-52 rounded-full blur-3xl transition-opacity group-hover:opacity-100"
+        style={{ background: `radial-gradient(closest-side, ${glow}, transparent)`, opacity: 0.7 }}
+      />
+      <p className="section-kicker relative">
+        <b>{kicker}</b>
+      </p>
+      <p className="display relative mt-2 text-[24px] text-chalk">{title}</p>
+      <div className="relative mt-4 flex-1">{children}</div>
+      <p className="relative mt-4 flex items-center gap-1 text-[12.5px] font-semibold text-silver">
+        Open
+        <IconArrow className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+      </p>
+    </Link>
+  );
+
+  return (
+    <div className="grid gap-5 lg:grid-cols-3">
+      <Tool href="/title-race" kicker="Season simulator" title="Who wins the league?" glow="rgba(28,223,51,0.22)">
+        {contenders.length ? (
+          <ul className="flex flex-col gap-2">
+            {contenders.map((t, i) => {
+              const team = teams.get(t.teamId);
+              return (
+                <li key={t.teamId} className="grid grid-cols-[auto_1fr_auto] items-center gap-2.5">
+                  <Crest src={team?.crest} alt={team?.shortName ?? t.teamId} size={20} />
+                  <span className="relative h-[24px] overflow-hidden rounded-[8px] bg-white/[0.04]">
+                    <span
+                      className="absolute inset-y-0 left-0 origin-left animate-bar-in rounded-[8px]"
+                      style={{ width: `${Math.max(2, t.title * 100)}%`, background: i === 0 ? 'rgba(28,223,51,0.5)' : 'rgba(255,255,255,0.15)' }}
+                    />
+                    <span className="absolute inset-0 flex items-center px-2 text-[12px] font-semibold text-chalk">
+                      {team?.shortName ?? t.teamId}
+                    </span>
+                  </span>
+                  <span className={`w-12 text-right text-[13px] font-semibold tabular ${i === 0 ? 'text-neon' : 'text-silver'}`}>
+                    {chance(t.title)}
+                  </span>
+                </li>
+              );
+            })}
+            <li className="mt-1 text-[11.5px] text-faint">Premier League title, from 10,000 simulated seasons</li>
+          </ul>
+        ) : (
+          <p className="text-[13px] text-muted">Title, top-four and relegation chances for six leagues.</p>
+        )}
+      </Tool>
+
+      <Tool href="/value" kicker="Value finder" title="Model vs the odds" glow="rgba(125,211,252,0.18)">
+        {readings.length ? (
+          <ul className="flex flex-col gap-2">
+            {readings.map((r) => (
+              <li key={`${r.match.id}-${r.market}`} className="flex items-center justify-between gap-3 rounded-[12px] bg-white/[0.035] px-3 py-2">
+                <span className="min-w-0">
+                  <span className="block truncate text-[12.5px] font-semibold text-chalk">{valueLabel(r.market, r.match)}</span>
+                  <span className="block truncate text-[11px] text-faint">
+                    {r.match.home.shortName} v {r.match.away.shortName} · {r.price.toFixed(2)}
+                  </span>
+                </span>
+                <span className="shrink-0 text-[14px] font-semibold tabular text-chalk">
+                  {r.value >= 0 ? '+' : ''}
+                  {(r.value * 100).toFixed(0)}%
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-[13px] text-muted">Where the goals model and the bookmakers disagree most, with fair prices.</p>
+        )}
+      </Tool>
+
+      <Tool
+        href={featured ? `${matchHref(featured)}#builder` : '/predictions'}
+        kicker="Bet builder"
+        title="Combine any outcomes"
+        glow="rgba(252,211,77,0.16)"
+      >
+        <div className="flex flex-wrap gap-1.5">
+          {['Home win', '+', 'Over 2.5', '+', 'Both score'].map((t, i) =>
+            t === '+' ? (
+              <span key={i} className="self-center text-faint">+</span>
+            ) : (
+              <span key={i} className="rounded-[10px] border border-neon/40 bg-neon/[0.10] px-2.5 py-1.5 text-[12px] font-semibold text-chalk">
+                {t}
+              </span>
+            ),
+          )}
+        </div>
+        <p className="mt-3 text-[13px] leading-relaxed text-muted">
+          On every match page: stack results, goals, clean sheets and exact scores and see the real chance they all
+          land together, with the fair price.
+        </p>
+      </Tool>
+    </div>
   );
 }

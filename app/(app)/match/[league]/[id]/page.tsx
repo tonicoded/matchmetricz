@@ -14,6 +14,9 @@ import { MarketCompare } from '@/components/analysis/Market';
 import { FormGuide, TaleOfTape, type TapeRow } from '@/components/analysis/Tape';
 import { HeadToHead } from '@/components/analysis/HeadToHead';
 import { Glossary } from '@/components/analysis/Glossary';
+import { BetBuilder } from '@/components/analysis/BetBuilder';
+import { XgDuel } from '@/components/analysis/Underlying';
+import { AvailabilityPanel } from '@/components/analysis/Availability';
 import { Section } from '@/components/analysis/parts';
 import { SectionNav } from '@/components/analysis/client';
 import { teamTones } from '@/components/analysis/tone';
@@ -28,6 +31,9 @@ import { scoreMatrix } from '@/lib/model/poisson';
 import { BLEND } from '@/lib/model/blend';
 import { history } from '@/lib/providers/history';
 import { goalBreakdown } from '@/lib/explain';
+import { alignGrid } from '@/lib/model/builder';
+import { underlying } from '@/lib/model/xg';
+import { premierLeagueAvailability } from '@/lib/providers/fpl';
 import { JsonLd } from '@/components/JsonLd';
 import {
   breadcrumbLd,
@@ -136,6 +142,9 @@ async function loadMatch(leagueId: LeagueId, id: string) {
   // The grid the headline numbers were read from, rebuilt from the same
   // rates and the league's own low-score correction. Nothing new is modelled.
   const grid = scoreMatrix(prediction.expectedGoals.home, prediction.expectedGoals.away, context.fit.rho).grid;
+  // The builder reads the same table, scaled so its home/draw/away agree
+  // with the published numbers (which also carry the market).
+  const builderGrid = alignGrid(grid, prediction.probabilities).map((row) => row.map((p) => Math.round(p * 1e6) / 1e6));
 
   return {
     match,
@@ -160,6 +169,11 @@ async function loadMatch(leagueId: LeagueId, id: string) {
     },
     badge,
     grid,
+    builderGrid,
+    xg: {
+      home: underlying(context.matches, match.home.id, kickoff),
+      away: underlying(context.matches, match.away.id, kickoff),
+    },
     venue: summary.venue ?? match.venue,
     lineups: summary.lineups,
   };
@@ -194,7 +208,7 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
   const data = await loadMatch(leagueId, id);
   if (!data) notFound();
 
-  const { match, prediction, h2h, espnH2h, form, splits, elo, rows, badge, grid, venue, lineups } = data;
+  const { match, prediction, h2h, espnH2h, form, splits, elo, rows, badge, grid, builderGrid, xg, venue, lineups } = data;
   const config = leagueConfig(leagueId);
   const tones = teamTones(match.home, match.away);
   const breakdown = goalBreakdown(grid);
@@ -254,13 +268,23 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
     },
   ];
 
+  const showBuilder = match.state === 'pre';
+  const showXg = Boolean(xg.home.season?.played || xg.away.season?.played);
+  const showAvailability = leagueId === 'premier-league' && match.state !== 'post';
+  // Chapters are numbered in the order they appear, whichever are shown.
+  let chapter = 0;
+  const next = () => String(++chapter).padStart(2, '0');
+
   const nav = [
     { id: 'verdict', label: 'Verdict' },
     ...(prediction.live ? [{ id: 'live', label: 'Live' }] : []),
     { id: 'why', label: 'Why' },
     { id: 'goals', label: 'Scores & goals' },
+    ...(showBuilder ? [{ id: 'builder', label: 'Bet builder' }] : []),
     { id: 'market', label: 'vs Market' },
     { id: 'teams', label: 'Teams' },
+    ...(showXg ? [{ id: 'xg', label: 'xG' }] : []),
+    ...(showAvailability ? [{ id: 'availability', label: 'Injuries' }] : []),
     { id: 'h2h', label: 'Head to head' },
     { id: 'lineups', label: 'Line-ups' },
     { id: 'news', label: 'News' },
@@ -314,7 +338,7 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
 
         <Section
           id="why"
-          index="01"
+          index={next()}
           kicker="The reasoning"
           title="How the model got here"
           intro={
@@ -330,7 +354,7 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
 
         <Section
           id="goals"
-          index="02"
+          index={next()}
           kicker="The scoreline"
           title="Scores & goals"
           intro="Every number on this page comes out of one table: the chance of every exact score. Here is that table, and what it says about goals."
@@ -341,9 +365,21 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
           </div>
         </Section>
 
+        {showBuilder && (
+          <Section
+            id="builder"
+            index={next()}
+            kicker="Combine outcomes"
+            title="Bet builder"
+            intro="Stack any outcomes together, like a win plus over 2.5 goals, and see the real chance they all happen in the same match. Outcomes that go together are not simply multiplied, because the score table already knows how they relate."
+          >
+            <BetBuilder grid={builderGrid} names={{ home, away }} tones={tones} />
+          </Section>
+        )}
+
         <Section
           id="market"
-          index="03"
+          index={next()}
           kicker="Second opinion"
           title="Model vs the bookmakers"
           intro="The bookmakers are the sharpest free forecast there is, so the model is checked against them and blended with them. This is where the two agree, and where they do not."
@@ -358,7 +394,7 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
 
         <Section
           id="teams"
-          index="04"
+          index={next()}
           kicker="Tale of the tape"
           title={`${home} v ${away}, on paper`}
           intro="The raw numbers behind the inputs above, side by side."
@@ -376,13 +412,31 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
           </div>
         </Section>
 
-        <Section id="h2h" index="05" kicker="History" title="Head to head">
+        {showXg && (
+          <Section
+            id="xg"
+            index={next()}
+            kicker="Underlying numbers"
+            title="Chances, not just goals"
+            intro="Expected goals (xG) measure the quality of the chances each side creates and gives away. When results run far ahead of the chances, or far behind, they tend to drift back."
+          >
+            <XgDuel match={match} tones={tones} home={xg.home} away={xg.away} />
+          </Section>
+        )}
+
+        {showAvailability && (
+          <Suspense fallback={<div className="skeleton h-[220px] !rounded-[24px]" />}>
+            <Availability match={match} tones={tones} index={next()} />
+          </Suspense>
+        )}
+
+        <Section id="h2h" index={next()} kicker="History" title="Head to head">
           <HeadToHead match={match} own={h2h} espn={espnH2h} tones={tones} />
         </Section>
 
         <Section
           id="lineups"
-          index="06"
+          index={next()}
           kicker="Team sheets"
           title="Line-ups"
           aside={
@@ -397,7 +451,7 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
         </Section>
 
         <Suspense fallback={null}>
-          <RelatedNews leagueId={match.leagueId} home={match.home.name} away={match.away.name} />
+          <RelatedNews leagueId={match.leagueId} home={match.home.name} away={match.away.name} index={next()} />
         </Suspense>
 
         <Section id="glossary" index="?" kicker="Glossary" title="How to read this page">
@@ -450,11 +504,27 @@ async function OddsSection({
   );
 }
 
-async function RelatedNews({ leagueId, home, away }: { leagueId: LeagueId; home: string; away: string }) {
+async function Availability({ match, tones, index }: { match: Match; tones: ReturnType<typeof teamTones>; index: string }) {
+  const all = await soft(() => premierLeagueAvailability(), null, 'fpl availability');
+  if (!all) return null;
+  return (
+    <Section
+      id="availability"
+      index={index}
+      kicker="Team news"
+      title="Injuries & suspensions"
+      intro="From the Premier League's official fantasy game, which flags every injured, doubtful and suspended player with a chance of playing. Shown for context: absences are not yet a model input."
+    >
+      <AvailabilityPanel match={match} tones={tones} home={all.get(match.home.id)} away={all.get(match.away.id)} />
+    </Section>
+  );
+}
+
+async function RelatedNews({ leagueId, home, away, index }: { leagueId: LeagueId; home: string; away: string; index: string }) {
   const items = await soft(() => matchNews(leagueId, home, away, 6), [], 'match news');
   if (!items.length) return null;
   return (
-    <Section id="news" index="07" kicker="Reading" title="Around this match">
+    <Section id="news" index={index} kicker="Reading" title="Around this match">
       <div className="card grid gap-1 p-3 sm:p-4 lg:grid-cols-2">
         {items.map((item) => (
           <NewsRow key={item.id} item={item} />

@@ -26,6 +26,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absolute('/'), lastModified: now, changeFrequency: 'hourly', priority: 1 },
     { url: absolute('/predictions'), lastModified: now, changeFrequency: 'hourly', priority: 0.9 },
     { url: absolute('/matches'), lastModified: now, changeFrequency: 'hourly', priority: 0.8 },
+    { url: absolute('/title-race'), lastModified: now, changeFrequency: 'daily', priority: 0.9 },
+    { url: absolute('/value'), lastModified: now, changeFrequency: 'hourly', priority: 0.7 },
     { url: absolute('/leagues'), lastModified: now, changeFrequency: 'daily', priority: 0.8 },
     { url: absolute('/scanner'), lastModified: now, changeFrequency: 'daily', priority: 0.6 },
     { url: absolute('/news'), lastModified: now, changeFrequency: 'hourly', priority: 0.6 },

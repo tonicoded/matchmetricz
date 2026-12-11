@@ -13,8 +13,10 @@ import {
   IconMenu,
   IconNews,
   IconPredictions,
+  IconScales,
   IconScan,
   IconTable,
+  IconTrophy,
 } from './icons';
 
 const PRIMARY = [
@@ -22,6 +24,8 @@ const PRIMARY = [
   { href: '/scanner', label: 'Match Scanner', short: 'Scan', Icon: IconScan },
   { href: '/matches', label: 'Matches', short: 'Matches', Icon: IconMatches },
   { href: '/predictions', label: 'Predictions', short: 'Predict', Icon: IconPredictions },
+  { href: '/value', label: 'Value Finder', short: 'Value', Icon: IconScales },
+  { href: '/title-race', label: 'Title Race', short: 'Race', Icon: IconTrophy },
   { href: '/news', label: 'Football News', short: 'News', Icon: IconNews },
   { href: '/coach', label: 'AI Coach', short: 'Coach', Icon: IconCoach },
   { href: '/leagues', label: 'Competitions', short: 'Leagues', Icon: IconTable },
@@ -31,9 +35,10 @@ const SECONDARY = [
   { href: '/about-data', label: 'About the data', short: 'Data', Icon: IconInfo },
 ];
 
-/** Five is the most a tab bar fits before the labels start truncating, and
- *  the list is seven long now. Rankings and AI Coach live in the sheet. */
-const TABS = PRIMARY.filter((item) => item.href !== '/leagues' && item.href !== '/coach');
+/** Five is the most a tab bar fits before the labels start truncating. The
+ *  rest live in the sheet behind the menu button. */
+const TAB_HREFS = ['/', '/matches', '/predictions', '/value', '/title-race'];
+const TABS = TAB_HREFS.map((href) => PRIMARY.find((item) => item.href === href)!);
 
 function isActive(pathname: string, href: string) {
   if (href === '/') return pathname === '/';
