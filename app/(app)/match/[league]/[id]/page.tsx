@@ -28,6 +28,18 @@ import { scoreMatrix } from '@/lib/model/poisson';
 import { BLEND } from '@/lib/model/blend';
 import { history } from '@/lib/providers/history';
 import { goalBreakdown } from '@/lib/explain';
+import { JsonLd } from '@/components/JsonLd';
+import {
+  breadcrumbLd,
+  idFromSegment,
+  leaguePath,
+  matchDescription,
+  matchPath,
+  matchTitle,
+  SITE_NAME,
+  sportsEventLd,
+} from '@/lib/seo';
+import type { Metadata } from 'next';
 import type { LeagueId, Match, Prediction } from '@/lib/types';
 
 // Short, because these pages carry live scores. The browser also asks again
@@ -44,18 +56,48 @@ interface Params {
   params: { league: string; id: string };
 }
 
-export async function generateMetadata({ params }: Params) {
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!isLeagueId(params.league)) return { title: 'Match' };
-  const summary = await soft(
-    () => matchSummary(params.league as LeagueId, params.id),
-    { match: null, h2h: [], form: {} },
-    'metadata summary',
+  const leagueId = params.league as LeagueId;
+  const id = idFromSegment(params.id);
+  const summary = await soft(() => matchSummary(leagueId, id), { match: null, h2h: [], form: {} }, 'metadata summary');
+  const match = summary.match;
+  if (!match) return { title: 'Match', robots: { index: false } };
+
+  // The prediction is cached per league, so asking for it here costs nothing
+  // the page itself does not already pay, and puts real numbers in the snippet.
+  const prediction = await soft(
+    async () => predictForMatch(await contextFor(leagueId), match, { market: summary.odds }),
+    undefined,
+    'metadata prediction',
   );
-  if (!summary.match) return { title: 'Match' };
-  const title = `${summary.match.home.name} v ${summary.match.away.name}`;
+  const path = matchPath(match);
+  const title = matchTitle(match);
+  const description = matchDescription(match, prediction);
+  const config = leagueConfig(leagueId);
   return {
-    title,
-    description: `Win, draw and loss probabilities, predicted scoreline and the reasoning behind ${title}.`,
+    // Absolute: the template would push the most important words past the
+    // point a results page cuts the title off.
+    title: { absolute: title },
+    description,
+    keywords: [
+      `${match.home.name} vs ${match.away.name}`,
+      `${match.home.name} vs ${match.away.name} prediction`,
+      `${match.home.shortName} ${match.away.shortName} prediction`,
+      `${match.home.name} ${match.away.name} correct score`,
+      `${config?.name ?? ''} predictions`,
+    ],
+    alternates: { canonical: path },
+    openGraph: {
+      title,
+      description,
+      url: path,
+      type: 'article',
+      siteName: SITE_NAME,
+      publishedTime: prediction?.generatedAt,
+      section: config?.name,
+    },
+    twitter: { card: 'summary_large_image', title, description },
   };
 }
 
@@ -127,7 +169,7 @@ export default function MatchPage({ params }: Params) {
   if (!isLeagueId(params.league)) notFound();
   return (
     <Suspense fallback={<MatchSkeleton />}>
-      <MatchDetail leagueId={params.league} id={params.id} />
+      <MatchDetail leagueId={params.league} id={idFromSegment(params.id)} />
     </Suspense>
   );
 }
@@ -229,6 +271,16 @@ async function MatchDetail({ leagueId, id }: { leagueId: LeagueId; id: string })
     <div className="flex flex-col gap-6">
       {/* A match in progress has a score and a clock that both go stale. */}
       {match.state === 'live' && <LiveRefresh />}
+      <JsonLd
+        nodes={[
+          sportsEventLd(match, { venue, prediction }),
+          breadcrumbLd([
+            { name: 'Home', path: '/' },
+            { name: config?.name ?? 'Competition', path: leaguePath(leagueId) },
+            { name: `${match.home.name} vs ${match.away.name}`, path: matchPath(match) },
+          ]),
+        ]}
+      />
 
       <MatchHero
         match={match}

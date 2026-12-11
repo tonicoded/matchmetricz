@@ -12,8 +12,11 @@ export const revalidate = 60;
 export const maxDuration = 60;
 
 export const metadata = {
-  title: 'Match Scanner',
-  description: 'Run the model over a fixture and watch every step it takes.',
+  title: 'Match Scanner: Run the Prediction Model on Any Fixture',
+  description:
+    'Pick any upcoming football fixture and watch the model work through it step by step, from attack and defence strengths to every possible scoreline.',
+  alternates: { canonical: '/scanner' },
+  openGraph: { url: '/scanner' },
 };
 
 export default function ScannerPage() {

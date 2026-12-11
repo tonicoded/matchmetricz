@@ -24,7 +24,7 @@ const PRIMARY = [
   { href: '/predictions', label: 'Predictions', short: 'Predict', Icon: IconPredictions },
   { href: '/news', label: 'Football News', short: 'News', Icon: IconNews },
   { href: '/coach', label: 'AI Coach', short: 'Coach', Icon: IconCoach },
-  { href: '/leagues', label: 'Rankings', short: 'Table', Icon: IconTable },
+  { href: '/leagues', label: 'Competitions', short: 'Leagues', Icon: IconTable },
 ];
 
 const SECONDARY = [

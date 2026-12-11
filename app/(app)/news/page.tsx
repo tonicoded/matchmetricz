@@ -11,8 +11,11 @@ export const revalidate = 900;
 export const maxDuration = 60;
 
 export const metadata = {
-  title: 'Football news',
-  description: 'Headlines aggregated from ESPN, Google News and publisher feeds across Europe.',
+  title: "Football News: Latest Headlines from Europe's Top Leagues",
+  description:
+    'The latest football news from BBC Sport, Sky Sports, ESPN, MARCA and more, for the Premier League, LaLiga, Serie A, Bundesliga, Ligue 1, Eredivisie and the Champions League.',
+  alternates: { canonical: '/news' },
+  openGraph: { url: '/news' },
 };
 
 export default function NewsPage({ searchParams }: { searchParams: { league?: string } }) {

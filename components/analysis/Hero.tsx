@@ -70,7 +70,7 @@ export function MatchHero({
         {/* Meta row */}
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <Link
-            href={`/leagues?league=${match.leagueId}`}
+            href={`/leagues/${match.leagueId}`}
             className="glass inline-flex items-center gap-2 rounded-full py-1 pl-1.5 pr-3 text-[12px] font-semibold text-silver transition-colors hover:text-chalk"
           >
             {leagueBadge ? (
@@ -98,6 +98,13 @@ export function MatchHero({
             {venue && <span className="glass hidden rounded-full px-3 py-1 text-muted sm:inline-flex">{venue}</span>}
           </div>
         </div>
+
+        <h1 className="mt-4 text-[12.5px] font-semibold tracking-wide text-muted sm:text-[13px]">
+          {match.home.name} vs {match.away.name}{' '}
+          <span className="text-faint">
+            · {match.state === 'post' ? 'result & analysis' : 'prediction & preview'}
+          </span>
+        </h1>
 
         {/* Teams and the centre */}
         <div className="mt-6 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:mt-8 sm:gap-6">

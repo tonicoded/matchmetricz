@@ -9,8 +9,11 @@ import { RED_CARD } from '@/lib/model/inplay';
 export const revalidate = 86400;
 
 export const metadata = {
-  title: 'About the data',
-  description: 'Every source MatchMetricz uses, what it is used for, and how the model is built.',
+  title: 'How Our Football Predictions Work: Model, Data & Sources',
+  description:
+    'How MatchMetricz predicts football: a Dixon-Coles goals model, Elo ratings, form, head to head and bookmaker prices, built on free, open data sources. Every source and method explained.',
+  alternates: { canonical: '/about-data' },
+  openGraph: { url: '/about-data' },
 };
 
 const SOURCES = [

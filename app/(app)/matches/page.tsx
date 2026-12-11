@@ -14,7 +14,13 @@ import type { LeagueId, Match } from '@/lib/types';
 export const revalidate = 15;
 export const maxDuration = 60;
 
-export const metadata = { title: 'Matches' };
+export const metadata = {
+  title: 'Football Fixtures, Live Scores & Results',
+  description:
+    "Today's football fixtures, live scores and results across Europe's top competitions, each with a model prediction and a full breakdown.",
+  alternates: { canonical: '/matches' },
+  openGraph: { url: '/matches' },
+};
 
 interface SearchParams {
   date?: string;

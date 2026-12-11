@@ -27,6 +27,11 @@ import type { Match, Prediction } from '@/lib/types';
 
 // Short, because these pages carry live scores. The browser also asks again
 // on a timer while a match is in progress — see components/LiveRefresh.
+export const metadata = {
+  title: { absolute: 'MatchMetricz · Football Predictions, Explained | Premier League, Champions League & More' },
+  alternates: { canonical: '/' },
+};
+
 export const revalidate = 15;
 export const maxDuration = 60;
 

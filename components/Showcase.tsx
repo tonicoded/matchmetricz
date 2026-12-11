@@ -50,6 +50,7 @@ export function HeroBanner({ stats }: { stats?: ReactNode }) {
           MatchMetricz · Football intelligence
         </p>
         <h1 className="display mt-5 text-[clamp(2.6rem,11vw,3.6rem)] text-chalk sm:text-[72px] lg:text-[88px]">
+          <span className="sr-only">MatchMetricz football predictions: </span>
           Know who wins.
           <br />
           <span className="neon-text">And why.</span>

@@ -347,6 +347,30 @@ prints the best. The winning values live in `lib/model/blend.ts`,
 
 ---
 
+## Search engines
+
+Everything a crawler reads lives in `lib/seo.ts` and a handful of route files.
+
+| | What it does |
+|---|---|
+| `/sitemap.xml` | Every page, every competition page and every fixture from seven days back to fourteen ahead. Rebuilt hourly. |
+| `/robots.txt` | Everything crawlable except the JSON API. `/_next/` stays open: Google needs the scripts to render. |
+| `/llms.txt` | A plain-text map of the site for AI assistants and answer engines. |
+| `/leagues/{id}` | One landing page per competition: predictions, table and a FAQ answered from live data. `/leagues?league=…` redirects here with a 308. |
+| `/match/{league}/{id}-{home}-vs-{away}` | Readable match URLs. The id leads, so bare-id links still resolve and point their canonical at the slugged one. |
+| Structured data | Organization and WebSite (with search) on every page; SportsEvent and BreadcrumbList per match; ItemList and FAQPage per competition. |
+| Share cards | A generated 1200×630 image per match, with crests, chances and the call. |
+| `/api/indexnow` | Pushes the sitemap to IndexNow (Bing, Yandex, Seznam, Naver). Runs daily via the cron in `vercel.json`. |
+
+After deploying:
+
+1. Add the site to **Google Search Console**, put the HTML-tag token in
+   `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`, redeploy, verify, then submit
+   `https://<domain>/sitemap.xml`.
+2. Do the same in **Bing Webmaster Tools** with `NEXT_PUBLIC_BING_SITE_VERIFICATION`.
+3. Set `CRON_SECRET` in Vercel so only the cron can call `/api/indexnow`.
+4. Canonical URLs use `https://www.matchmetricz.com`, because the bare domain redirects there. On another domain, set `NEXT_PUBLIC_SITE_URL`.
+
 ## Adding a league
 
 One file. Add a row to `LEAGUES` in `lib/config/leagues.ts`:

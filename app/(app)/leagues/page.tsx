@@ -1,86 +1,84 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { Card, CardHeader, Empty, PageHeader, SkeletonRows } from '@/components/ui';
-import { StandingsTable } from '@/components/StandingsTable';
-import { LEAGUES, isLeagueId, league as leagueConfig } from '@/lib/config/leagues';
+import { permanentRedirect } from 'next/navigation';
+import type { Metadata } from 'next';
+import { Crest, PageHeader } from '@/components/ui';
+import { JsonLd } from '@/components/JsonLd';
+import { IconArrow } from '@/components/icons';
+import { LEAGUES, isLeagueId } from '@/lib/config/leagues';
 import { soft } from '@/lib/providers/http';
-import { standings } from '@/lib/providers/espn';
-import type { LeagueId } from '@/lib/types';
+import { leagueBadge, standings } from '@/lib/providers/espn';
+import { breadcrumbLd, leaguePath } from '@/lib/seo';
+import type { LeagueConfig } from '@/lib/config/leagues';
 
 export const revalidate = 3600;
 export const maxDuration = 60;
 
-export const metadata = {
-  title: 'Leagues',
-  description: 'Live standings for the Eredivisie, Premier League, LaLiga, Bundesliga, Serie A, Ligue 1 and the Champions League.',
+export const metadata: Metadata = {
+  title: 'Football Competitions: Predictions & Tables',
+  description:
+    'Predictions, fixtures and live tables for the Premier League, Champions League, LaLiga, Serie A, Bundesliga, Ligue 1 and Eredivisie.',
+  alternates: { canonical: '/leagues' },
 };
 
 export default function LeaguesPage({ searchParams }: { searchParams: { league?: string } }) {
-  const selected: LeagueId =
-    searchParams.league && isLeagueId(searchParams.league) ? searchParams.league : LEAGUES[0].id;
-  const config = leagueConfig(selected)!;
+  // The tables used to live at /leagues?league=…; those links keep working.
+  if (searchParams.league && isLeagueId(searchParams.league)) permanentRedirect(leaguePath(searchParams.league));
 
   return (
     <div>
-      <PageHeader title="Leagues" subtitle="Tables straight from the source, refreshed hourly." />
-
-      <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 lg:flex-wrap lg:overflow-visible">
-        {LEAGUES.map((entry) => {
-          const active = entry.id === selected;
-          return (
-            <Link
-              key={entry.id}
-              href={`/leagues?league=${entry.id}`}
-              aria-current={active ? 'page' : undefined}
-              className="focus-ring pill"
-              data-active={active}
-            >
-              <span className="h-1.5 w-1.5 rounded-full" style={{ background: entry.accent }} />
-              {entry.shortName}
-            </Link>
-          );
-        })}
+      <JsonLd nodes={[breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Competitions', path: '/leagues' }])]} />
+      <PageHeader
+        title="Competitions"
+        subtitle="Seven competitions, every fixture modelled. Pick one for its predictions, its table and the questions people ask about it."
+      />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {LEAGUES.map((config) => (
+          <Suspense key={config.id} fallback={<div className="skeleton h-[230px] !rounded-[24px]" />}>
+            <LeagueCard config={config} />
+          </Suspense>
+        ))}
       </div>
-
-      <Suspense key={selected} fallback={<Card><SkeletonRows rows={10} height="h-9" /></Card>}>
-        <LeagueTable leagueId={selected} name={config.name} country={config.country} />
-      </Suspense>
     </div>
   );
 }
 
-async function LeagueTable({ leagueId, name, country }: { leagueId: LeagueId; name: string; country: string }) {
-  const table = await soft(() => standings(leagueId), null, `standings ${leagueId}`);
-
-  if (!table) {
-    return (
-      <Card>
-        <CardHeader title={name} />
-        <Empty
-          title="No table for this competition right now"
-          detail="A knockout round or a between-seasons gap can leave the source without a table. Fixtures and predictions still work."
-        />
-      </Card>
-    );
-  }
+async function LeagueCard({ config }: { config: LeagueConfig }) {
+  const [table, badge] = await Promise.all([
+    soft(() => standings(config.id), null, `hub standings ${config.id}`),
+    soft(() => leagueBadge(config.id), undefined, `hub badge ${config.id}`),
+  ]);
+  const top = table?.groups[0]?.rows.slice(0, 4) ?? [];
 
   return (
-    <div className="flex flex-col gap-4">
-      {table.groups.map((group) => (
-        <Card key={group.name}>
-          <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-4 sm:px-5 sm:pt-5">
-            <h2 className="text-[13px] font-semibold text-chalk">
-              {table.groups.length > 1 ? group.name : name}
-            </h2>
-            <span className="text-[11.5px] text-faint">
-              {country} · {table.season}/{String((table.season + 1) % 100).padStart(2, '0')}
-            </span>
-          </div>
-          <div className="pb-2 pt-1">
-            <StandingsTable standings={{ ...table, groups: [group] }} />
-          </div>
-        </Card>
-      ))}
-    </div>
+    <Link href={leaguePath(config.id)} className="card tap group flex flex-col overflow-hidden p-5">
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full blur-3xl"
+        style={{ background: `radial-gradient(closest-side, ${config.accent}40, transparent)` }}
+      />
+      <div className="relative flex items-center gap-3">
+        {badge ? <Crest src={badge} alt={config.name} size={36} /> : <span className="h-3 w-3 rounded-full" style={{ background: config.accent }} />}
+        <div className="min-w-0">
+          <h2 className="truncate text-[16px] font-semibold text-chalk">{config.name}</h2>
+          <p className="text-[12px] text-faint">{config.country}</p>
+        </div>
+      </div>
+      <ol className="relative mt-4 flex flex-1 flex-col gap-1.5">
+        {top.map((row) => (
+          <li key={row.team.id} className="flex items-center gap-2.5 text-[12.5px]">
+            <span className="w-4 tabular text-faint">{row.rank}</span>
+            <Crest src={row.team.crest} alt={row.team.shortName} size={18} />
+            <span className="min-w-0 flex-1 truncate text-silver">{row.team.shortName}</span>
+            <span className="tabular font-semibold text-chalk">{row.points}</span>
+          </li>
+        ))}
+        {!top.length && <li className="text-[12.5px] text-faint">No table right now. Fixtures and predictions still work.</li>}
+      </ol>
+      <p className="relative mt-4 flex items-center gap-1.5 text-[12.5px] font-semibold text-neon">
+        Predictions & table
+        <IconArrow className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+      </p>
+    </Link>
   );
 }

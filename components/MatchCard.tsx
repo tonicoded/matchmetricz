@@ -1,13 +1,15 @@
 import Link from 'next/link';
 import type { Match, Prediction } from '@/lib/types';
 import { league } from '@/lib/config/leagues';
+import { matchPath } from '@/lib/seo';
 import { Crest, LiveDot, pct, shownProbabilities } from './ui';
 import { ScanButton } from './ScanButton';
 import { ConfidenceGauge } from './analysis/parts';
 import { tierOf } from '@/lib/explain';
 
+/** Readable, crawlable: the id first, then the fixture in words. */
 export function matchHref(match: Match) {
-  return `/match/${match.leagueId}/${match.id}`;
+  return matchPath(match);
 }
 
 /** Kickoff in the reader's locale, rendered on the client only to avoid a

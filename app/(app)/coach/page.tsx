@@ -11,8 +11,11 @@ export const revalidate = 60;
 export const maxDuration = 60;
 
 export const metadata = {
-  title: 'AI Coach',
-  description: 'A preview of the coach: written answers, real model figures.',
+  title: 'AI Coach: Ask About Any Fixture',
+  description:
+    'A preview of the MatchMetricz coach: written answers about upcoming fixtures, every figure read from the live model.',
+  alternates: { canonical: '/coach' },
+  openGraph: { url: '/coach' },
 };
 
 export default function CoachPage() {

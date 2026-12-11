@@ -2,6 +2,8 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { Card, Empty, PageHeader, SkeletonRows } from '@/components/ui';
 import { PredictionCard } from '@/components/MatchCard';
+import { JsonLd } from '@/components/JsonLd';
+import { itemListLd } from '@/lib/seo';
 import { LEAGUES, isLeagueId } from '@/lib/config/leagues';
 import { soft } from '@/lib/providers/http';
 import { predictMany, upcomingMatches } from '@/lib/model/engine';
@@ -11,8 +13,11 @@ export const revalidate = 300;
 export const maxDuration = 60;
 
 export const metadata = {
-  title: 'Predictions',
-  description: 'Every upcoming fixture with its win, draw and loss probability, sortable by model confidence.',
+  title: 'Football Predictions Today & This Week: Every Fixture, Every Chance',
+  description:
+    'Free football predictions for every upcoming fixture in the Premier League, Champions League, LaLiga, Serie A, Bundesliga, Ligue 1 and Eredivisie. Win, draw and loss chances, likeliest scores, sortable by confidence.',
+  alternates: { canonical: '/predictions' },
+  openGraph: { url: '/predictions' },
 };
 
 interface SearchParams {
@@ -141,6 +146,7 @@ async function PredictionGrid({ league, sort, windowDays }: { league: LeagueId |
 
   return (
     <>
+      <JsonLd nodes={[itemListLd('Football predictions', rows.slice(0, 100).map((r) => r.match))]} />
       <p className="mb-3 text-[12px] text-faint">
         <span className="tabular text-silver">{rows.length}</span> fixtures modelled.
       </p>
