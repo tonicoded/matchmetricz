@@ -1,3 +1,9 @@
+/** Maintenance mode: every URL serves the static public/maintenance.html
+ *  ("coming soon to iOS and Android"). The site code stays untouched so the
+ *  model and pages can be reused in the apps; set this to false to bring the
+ *  full site back. A static file costs no function CPU on Vercel. */
+const MAINTENANCE = true;
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -10,7 +16,17 @@ const nextConfig = {
       { protocol: 'https', hostname: 'www.thesportsdb.com' },
     ],
   },
+  async rewrites() {
+    if (!MAINTENANCE) return [];
+    return {
+      beforeFiles: [
+        { source: '/', destination: '/maintenance.html' },
+        { source: '/:path((?!maintenance\\.html$|logo\\.png$).*)', destination: '/maintenance.html' },
+      ],
+    };
+  },
   async redirects() {
+    if (MAINTENANCE) return [];
     return [{ source: '/about-data', destination: '/terms', permanent: true }];
   },
   async headers() {
