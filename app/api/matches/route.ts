@@ -9,7 +9,7 @@ import type { Match } from '@/lib/types';
 
 // Short, because these pages carry live scores. The browser also asks again
 // on a timer while a match is in progress — see components/LiveRefresh.
-export const revalidate = 15;
+export const revalidate = 60;
 export const maxDuration = 60;
 
 export async function GET(request: Request) {

@@ -9,7 +9,7 @@ import { soft } from '@/lib/providers/http';
 import { predictMany, upcomingMatches } from '@/lib/model/engine';
 import type { LeagueId, Match, Prediction } from '@/lib/types';
 
-export const revalidate = 300;
+export const revalidate = 1800;
 export const maxDuration = 60;
 
 export const metadata = {

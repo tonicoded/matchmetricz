@@ -21,7 +21,7 @@ import { absolute, breadcrumbLd, faqLd, leaguePath, SITE_NAME } from '@/lib/seo'
 import { clubDirectory, findClub, teamPath, type ClubEntry } from '@/lib/teams';
 import type { Match, Prediction, Team } from '@/lib/types';
 
-export const revalidate = 1800;
+export const revalidate = 21600;
 export const maxDuration = 60;
 
 interface Params {

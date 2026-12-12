@@ -4,7 +4,7 @@
 import { predictMany, upcomingMatches } from '@/lib/model/engine';
 import { intParam, leaguesFrom, ok } from '@/lib/api';
 
-export const revalidate = 300;
+export const revalidate = 1800;
 export const maxDuration = 60;
 
 export async function GET(request: Request) {

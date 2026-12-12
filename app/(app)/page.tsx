@@ -29,14 +29,17 @@ import { chance } from '@/components/season/TitleRace';
 import { valueLabel, valueReadings } from '@/lib/value';
 import { Crest } from '@/components/ui';
 
-// Short, because these pages carry live scores. The browser also asks again
-// on a timer while a match is in progress — see components/LiveRefresh.
+// Every regeneration of this page re-runs the model (seconds of CPU on a
+// serverless function), and Vercel bills that as Active CPU: a 15-second window
+// meant a rebuild nearly every time someone visited. Live scores still move on
+// their own: the browser asks again on a timer while a match is in progress
+// (components/LiveRefresh), and gets a page at most this many seconds old.
 export const metadata = {
   title: { absolute: 'MatchMetricz · Football Predictions, Explained | Premier League, Champions League & More' },
   alternates: { canonical: '/' },
 };
 
-export const revalidate = 15;
+export const revalidate = 600;
 export const maxDuration = 60;
 
 export default function DashboardPage() {

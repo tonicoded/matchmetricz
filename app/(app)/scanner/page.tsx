@@ -8,7 +8,7 @@ import { soft } from '@/lib/providers/http';
 import { predictMany, upcomingMatches } from '@/lib/model/engine';
 import type { Match, Prediction } from '@/lib/types';
 
-export const revalidate = 60;
+export const revalidate = 600;
 export const maxDuration = 60;
 
 export const metadata = {

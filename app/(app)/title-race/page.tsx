@@ -9,7 +9,7 @@ import { leagueBadge, standings } from '@/lib/providers/espn';
 import { seasonSimulation } from '@/lib/model/season';
 import { breadcrumbLd, leaguePath } from '@/lib/seo';
 
-export const revalidate = 1800;
+export const revalidate = 21600;
 export const maxDuration = 60;
 
 export const metadata: Metadata = {

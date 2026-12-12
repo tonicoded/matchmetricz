@@ -9,9 +9,12 @@ import { scoreboard } from '@/lib/providers/espn';
 import { predictMany } from '@/lib/model/engine';
 import type { LeagueId, Match } from '@/lib/types';
 
-// Short, because these pages carry live scores. The browser also asks again
-// on a timer while a match is in progress — see components/LiveRefresh.
-export const revalidate = 15;
+// Every regeneration of this page re-runs the model (seconds of CPU on a
+// serverless function), and Vercel bills that as Active CPU: a 15-second window
+// meant a rebuild nearly every time someone visited. Live scores still move on
+// their own: the browser asks again on a timer while a match is in progress
+// (components/LiveRefresh), and gets a page at most this many seconds old.
+export const revalidate = 120;
 export const maxDuration = 60;
 
 export const metadata = {

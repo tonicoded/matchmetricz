@@ -7,7 +7,7 @@ import { contextFor, predictForMatch } from '@/lib/model/engine';
 import { isLeagueId } from '@/lib/config/leagues';
 import { fail, ok } from '@/lib/api';
 
-export const revalidate = 300;
+export const revalidate = 1800;
 export const maxDuration = 60;
 
 export async function GET(_request: Request, { params }: { params: { league: string; id: string } }) {

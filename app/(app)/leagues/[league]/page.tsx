@@ -19,7 +19,7 @@ import { callOf, outcomeName, tierOf } from '@/lib/explain';
 import { breadcrumbLd, faqLd, itemListLd, LEAGUE_KEYWORDS, leaguePath, SITE_NAME } from '@/lib/seo';
 import type { LeagueId, Match, Prediction, Standings } from '@/lib/types';
 
-export const revalidate = 900;
+export const revalidate = 3600;
 export const maxDuration = 60;
 
 interface Params {
