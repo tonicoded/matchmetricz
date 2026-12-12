@@ -4,7 +4,7 @@ import { Card, Empty } from '@/components/ui';
 import { RaceSummary, type TeamLookup } from '@/components/season/TitleRace';
 import { JsonLd } from '@/components/JsonLd';
 import { LEAGUES } from '@/lib/config/leagues';
-import { soft } from '@/lib/providers/http';
+import { minimumFreshness, soft } from '@/lib/providers/http';
 import { leagueBadge, standings } from '@/lib/providers/espn';
 import { seasonSimulation } from '@/lib/model/season';
 import { breadcrumbLd, leaguePath } from '@/lib/seo';
@@ -23,6 +23,8 @@ export const metadata: Metadata = {
 const DOMESTIC = LEAGUES.filter((l) => l.csvDivision && l.zones);
 
 export default function TitleRacePage() {
+  // Fetches on this page may be as old as the page itself (lib/providers/http).
+  minimumFreshness(revalidate);
   return (
     <div className="flex flex-col gap-6">
       <JsonLd

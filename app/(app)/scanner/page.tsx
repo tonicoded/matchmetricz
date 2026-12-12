@@ -4,7 +4,7 @@ import { KickoffTime, matchHref } from '@/components/MatchCard';
 import { ScanButton } from '@/components/ScanButton';
 import { IconScan } from '@/components/icons';
 import { league as leagueConfig } from '@/lib/config/leagues';
-import { soft } from '@/lib/providers/http';
+import { minimumFreshness, soft } from '@/lib/providers/http';
 import { predictMany, upcomingMatches } from '@/lib/model/engine';
 import type { Match, Prediction } from '@/lib/types';
 
@@ -20,6 +20,8 @@ export const metadata = {
 };
 
 export default function ScannerPage() {
+  // Fetches on this page may be as old as the page itself (lib/providers/http).
+  minimumFreshness(revalidate);
   return (
     <div className="flex flex-col gap-5">
       <PageHeader

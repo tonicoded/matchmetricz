@@ -7,7 +7,7 @@ import { PredictionCard } from '@/components/MatchCard';
 import { StandingsTable } from '@/components/StandingsTable';
 import { JsonLd } from '@/components/JsonLd';
 import { LEAGUES, isLeagueId, league as leagueConfig } from '@/lib/config/leagues';
-import { soft } from '@/lib/providers/http';
+import { minimumFreshness, soft } from '@/lib/providers/http';
 import { leagueBadge, standings } from '@/lib/providers/espn';
 import { predictMany, upcomingMatches } from '@/lib/model/engine';
 import { leagueXgTable, seasonSimulation } from '@/lib/model/season';
@@ -46,6 +46,8 @@ export function generateMetadata({ params }: Params): Metadata {
 }
 
 export default function LeaguePage({ params }: Params) {
+  // Fetches on this page may be as old as the page itself (lib/providers/http).
+  minimumFreshness(revalidate);
   if (!isLeagueId(params.league)) notFound();
   const config = leagueConfig(params.league)!;
 

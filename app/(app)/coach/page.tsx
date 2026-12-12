@@ -3,7 +3,7 @@ import { Card, Empty, PageHeader, SkeletonRows, pct } from '@/components/ui';
 import { CoachConsole, type CoachFixture } from '@/components/CoachConsole';
 import { matchHref } from '@/components/MatchCard';
 import { league as leagueConfig } from '@/lib/config/leagues';
-import { soft } from '@/lib/providers/http';
+import { minimumFreshness, soft } from '@/lib/providers/http';
 import { predictMany, upcomingMatches } from '@/lib/model/engine';
 import type { Match, Prediction } from '@/lib/types';
 
@@ -19,6 +19,8 @@ export const metadata = {
 };
 
 export default function CoachPage() {
+  // Fetches on this page may be as old as the page itself (lib/providers/http).
+  minimumFreshness(revalidate);
   return (
     <div className="flex flex-col gap-5">
       <PageHeader

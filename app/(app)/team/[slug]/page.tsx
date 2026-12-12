@@ -9,7 +9,7 @@ import { Hint, Kpi, Section } from '@/components/analysis/parts';
 import { alpha, displayTone } from '@/components/analysis/tone';
 import { chance } from '@/components/season/TitleRace';
 import { league as leagueConfig } from '@/lib/config/leagues';
-import { soft } from '@/lib/providers/http';
+import { minimumFreshness, soft } from '@/lib/providers/http';
 import { contextFor, predictMany, upcomingMatches } from '@/lib/model/engine';
 import { seasonSimulation } from '@/lib/model/season';
 import type { SeasonSimulation, SimTeam } from '@/lib/model/simulate';
@@ -34,6 +34,7 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  minimumFreshness(revalidate);
   const club = await soft(() => findClub(params.slug), null, `team meta ${params.slug}`);
   if (!club) return { title: 'Team' };
   const config = leagueConfig(club.leagueId)!;
@@ -52,6 +53,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 export default async function TeamPage({ params }: Params) {
+  // Fetches on this page may be as old as the page itself (lib/providers/http).
+  minimumFreshness(revalidate);
   const club = await soft(() => findClub(params.slug), null, `team ${params.slug}`);
   if (!club) notFound();
   const config = leagueConfig(club.leagueId)!;

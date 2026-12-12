@@ -5,6 +5,8 @@
  *  page down. On Vercel the `next.revalidate` hint also puts the response in the
  *  platform Data Cache, which is what keeps us inside everyone's rate limits. */
 
+import * as React from 'react';
+
 /** ESPN's edge rejects non-browser agents with a 403, so we present a normal
  *  desktop UA. Requests stay throttled and cached: one polite reader, not a
  *  scraper. */
@@ -63,9 +65,28 @@ async function withSlot<T>(host: string, limit: number, run: () => Promise<T>): 
   }
 }
 
+/** The least time a fetch may sit in the Data Cache during this render.
+ *
+ *  In Next 14 the shortest `next.revalidate` of any fetch on a page becomes the
+ *  page's own revalidate. One live scoreboard (15s) therefore turned a page
+ *  meant to rebuild every ten minutes into one that rebuilt -- model and all --
+ *  every fifteen seconds someone looked at it, and Vercel bills that CPU. A page
+ *  that is happy to be N seconds old calls `minimumFreshness(N)` first; its
+ *  fetches then accept data up to N seconds old. Scoped to the render through
+ *  React's request cache, so route handlers and per-request pages (the live
+ *  match page, /api/matches) keep each source's own short window. */
+const floor: () => { seconds: number } = (() => {
+  const cache = (React as unknown as { cache?: <F extends (...args: never[]) => unknown>(fn: F) => F }).cache;
+  return typeof cache === 'function' ? cache(() => ({ seconds: 0 })) : () => ({ seconds: 0 });
+})();
+export function minimumFreshness(seconds: number) {
+  floor().seconds = Math.max(floor().seconds, seconds);
+}
+
 async function request(url: string, options: FetchOptions): Promise<Response> {
-  const { revalidate, source, timeoutMs = 12_000, headers = {}, concurrency } = options;
+  const { source, timeoutMs = 12_000, headers = {}, concurrency } = options;
   const host = new URL(url).host;
+  const revalidate = Math.max(options.revalidate, floor().seconds);
   return withSlot(host, concurrency ?? MAX_CONCURRENT_PER_HOST, async () => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);

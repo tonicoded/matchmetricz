@@ -17,7 +17,7 @@ import { TopLeagues, type LeagueReading } from '@/components/TopLeagues';
 import { CoachPanel, type CoachSeed } from '@/components/Coach';
 import { IconArrow, IconNews, IconSpark } from '@/components/icons';
 import { LEAGUES, league as leagueConfig } from '@/lib/config/leagues';
-import { soft } from '@/lib/providers/http';
+import { minimumFreshness, soft } from '@/lib/providers/http';
 import { leagueBadge, scoreboard, standings } from '@/lib/providers/espn';
 import { allNews } from '@/lib/providers/news';
 import { eloTable, predictMany, upcomingMatches } from '@/lib/model/engine';
@@ -43,6 +43,8 @@ export const revalidate = 600;
 export const maxDuration = 60;
 
 export default function DashboardPage() {
+  // Fetches on this page may be as old as the page itself (lib/providers/http).
+  minimumFreshness(revalidate);
   return (
     <div className="flex flex-col gap-5">
       <HeroBanner
