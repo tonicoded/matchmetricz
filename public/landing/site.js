@@ -2,7 +2,7 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-  // The ball rolls along the gold line, rests, and comes round again.
+  // The ball rolls along the lime line, rests, and comes round again.
   for (const scene of $$('.scene')) {
     const ball = $('.ball', scene);
     if (!ball) continue;
@@ -70,7 +70,7 @@
     $('#pw').textContent = pct(w / sum); $('#pd').textContent = pct(d / sum); $('#pl').textContent = pct(l / sum);
     $('#fs').textContent = `${best[1]}–${best[2]}`; $('#fo').textContent = pct(over / sum); $('#fb').textContent = pct(both / sum);
     cells.forEach((c, i) => {
-      const h = Math.floor(i / SHOW), a = i % SHOW, p = ph[h] * pa[a] / sum, rgb = h > a ? '31,214,85' : h === a ? '242,191,84' : '91,141,239';
+      const h = Math.floor(i / SHOW), a = i % SHOW, p = ph[h] * pa[a] / sum, rgb = h > a ? '31,214,85' : h === a ? '189,183,168' : '91,141,239';
       c.style.backgroundColor = `rgba(${rgb},${.08 + .92 * p / best[0]})`;
       c.textContent = p >= .005 ? Math.round(p * 100) : '';
       c.className = h === best[1] && a === best[2] ? 'top' : '';
