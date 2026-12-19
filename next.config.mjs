@@ -1,5 +1,5 @@
-/** Maintenance mode: every URL serves the static public/maintenance.html
- *  ("coming soon to iOS and Android"). The site code stays untouched so the
+/** Maintenance mode: every URL serves the static public/maintenance.html,
+ *  the landing page for the app (its files live in public/landing). The site code stays untouched so the
  *  model and pages can be reused in the apps; set this to false to bring the
  *  full site back. A static file costs no function CPU on Vercel. */
 const MAINTENANCE = true;
@@ -21,7 +21,8 @@ const nextConfig = {
     return {
       beforeFiles: [
         { source: '/', destination: '/maintenance.html' },
-        { source: '/:path((?!maintenance\\.html$|logo\\.png$).*)', destination: '/maintenance.html' },
+        { source: '/:page(privacy|terms)', destination: '/landing/:page.html' },
+        { source: '/:path((?!maintenance\\.html$|logo\\.png$|landing/).*)', destination: '/maintenance.html' },
       ],
     };
   },

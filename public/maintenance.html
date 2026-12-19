@@ -2,54 +2,97 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MatchMetricz · Coming soon to iOS and Android</title>
-<meta name="description" content="MatchMetricz football predictions are moving to an app. Coming soon to iOS and Android.">
-<meta name="theme-color" content="#0b0f0c">
-<link rel="icon" type="image/png" href="/logo.png">
-<style>
-  *, *::before, *::after { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
-  body {
-    overflow: hidden;
-    display: grid;
-    place-items: center;
-    background:
-      radial-gradient(60% 45% at 50% 42%, rgba(28, 223, 51, 0.10), transparent 70%),
-      #0b0f0c;
-    color: #f8f9f8;
-    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    text-align: center;
-    padding: 24px;
-  }
-  main { display: flex; flex-direction: column; align-items: center; gap: 28px; }
-  img { width: min(260px, 60vw); height: auto; }
-  h1 {
-    margin: 0;
-    font-size: clamp(30px, 6vw, 44px);
-    font-weight: 900;
-    font-style: italic;
-    letter-spacing: -0.02em;
-  }
-  p { margin: -12px 0 0; color: #8d9792; font-size: 16px; }
-  .soon {
-    display: inline-flex; align-items: center; gap: 10px;
-    padding: 10px 18px;
-    border: 1px solid rgba(255, 255, 255, 0.17);
-    border-radius: 999px;
-    font-size: 14px; font-weight: 600; letter-spacing: 0.02em;
-    color: #d6dad8;
-  }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: #1cdf33; box-shadow: 0 0 12px #1cdf33; }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MatchMetricz: football predictions, explained</title>
+<meta name="description" content="Win chances, likeliest scores and the reasons behind them for twelve football competitions. Coming soon to iOS and Android.">
+<link rel="canonical" href="https://www.matchmetricz.com/">
+<meta name="theme-color" content="#fffcf1">
+<meta property="og:type" content="website"><meta property="og:site_name" content="MatchMetricz"><meta property="og:url" content="https://www.matchmetricz.com/">
+<meta property="og:title" content="MatchMetricz: football predictions, explained"><meta property="og:description" content="Win chances, likeliest scores and the reasons behind them for twelve football competitions. Coming soon to iOS and Android."><meta property="og:image" content="https://www.matchmetricz.com/landing/og.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="/landing/icon.svg"><link rel="apple-touch-icon" href="/landing/touch.png">
+<link rel="preload" as="font" type="font/woff2" href="/landing/fonts/sticker-latin.woff2" crossorigin>
+<link rel="stylesheet" href="/landing/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is MatchMetricz out yet?", "acceptedAnswer": {"@type": "Answer", "text": "Not yet. The app is coming soon to iOS and Android, and this page will carry the download links once it is live."}}, {"@type": "Question", "name": "How does it make a prediction?", "acceptedAnswer": {"@type": "Answer", "text": "A goals model is fitted on five seasons of results for each domestic league. Team strength, form, home and away records, head to head, rest days and the league table adjust it. Where a bookmaker price exists, the margin is taken out and the price is blended in."}}, {"@type": "Question", "name": "What does a 70% chance mean?", "acceptedAnswer": {"@type": "Answer", "text": "That the result should happen about seven times in ten, and fail to happen the other three. Favourites lose. The app shows the chance of every result so you can see how open a match really is."}}, {"@type": "Question", "name": "Which competitions are covered?", "acceptedAnswer": {"@type": "Answer", "text": "Nine domestic leagues and the three European club competitions. You choose which ones you follow."}}, {"@type": "Question", "name": "Do predictions change during a match?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Once a match starts, the win chances follow the score and the time left, and you can see how far they have moved since kick-off."}}, {"@type": "Question", "name": "Where does the model run?", "acceptedAnswer": {"@type": "Answer", "text": "On iPhone it runs on the phone itself, including the 10,000 season simulations. Fixtures, scores and news are fetched from public sources."}}, {"@type": "Question", "name": "Is this betting advice?", "acceptedAnswer": {"@type": "Answer", "text": "No. Everything is for information and entertainment. MatchMetricz takes no bets and links to no bookmaker."}}]}</script>
 </head>
 <body>
-<main>
-  <img src="/logo.png" alt="" width="2039" height="771">
-  <h1>MatchMetricz</h1>
-  <p>Football predictions, explained.</p>
-  <span class="soon"><span class="dot"></span>iOS &amp; Android · Coming soon</span>
+<div class="top">
+<header>
+  <a class="brand" href="#top" aria-label="MatchMetricz"><svg viewBox="-70 -70 2130 770" aria-hidden="true"><defs><linearGradient id="fl" x2=".9"><stop stop-color="#0fb93f"/><stop offset=".5" stop-color="#1fd655"/><stop offset="1" stop-color="#d4ff00"/></linearGradient></defs><g fill="#0b0907" stroke="#0b0907" stroke-width="130" stroke-linejoin="round"><g transform="translate(0 45)"><polygon points="1080,2 342,5 950,66 215,112 905,152 160,209 810,240 46,308 785,340 2,419 705,457 50,525 640,548 445,580 694,580"/><polygon points="1058,2 1234,2 1328,280 1650,2 1980,2 1630,580 1427,580 1630,248 1215,580 1189,580 1103,254 912,580 672,580"/></g><polygon points="1080,2 342,5 950,66 215,112 905,152 160,209 810,240 46,308 785,340 2,419 705,457 50,525 640,548 445,580 694,580"/><polygon points="1058,2 1234,2 1328,280 1650,2 1980,2 1630,580 1427,580 1630,248 1215,580 1189,580 1103,254 912,580 672,580"/></g><polygon fill="url(#fl)" points="1080,2 342,5 950,66 215,112 905,152 160,209 810,240 46,308 785,340 2,419 705,457 50,525 640,548 445,580 694,580"/><polygon fill="#fff" points="1058,2 1234,2 1328,280 1650,2 1980,2 1630,580 1427,580 1630,248 1215,580 1189,580 1103,254 912,580 672,580"/></svg><span>MatchMetricz</span></a>
+  <nav aria-label="Main"><a href="#app">The app</a><a href="#model">The model</a><a href="#try">Try it</a><a href="#faq">Questions</a><a class="soon" href="#get">Coming soon</a></nav>
+</header>
+<main id="top">
+<section class="hero">
+  <div class="scene" aria-hidden="true" data-line="-3,90 10,94 24,84 40,92 55,70 66,76 80,50 90,57 103,38"><i class="dots"></i><i class="turf" style="clip-path:polygon(-3% 90%,10% 94%,24% 84%,40% 92%,55% 70%,66% 76%,80% 50%,90% 57%,103% 38%,103% 101%,-3% 101%)"></i><svg class="draw" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="-3,90 10,94 24,84 40,92 55,70 66,76 80,50 90,57 103,38" transform="translate(0 3.2)" stroke="#0b0907" stroke-width="34"/><polyline points="-3,90 10,94 24,84 40,92 55,70 66,76 80,50 90,57 103,38" transform="translate(0 3.6)" stroke="#fff" stroke-width="10"/><polyline points="-3,90 10,94 24,84 40,92 55,70 66,76 80,50 90,57 103,38" stroke="#0b0907" stroke-width="38"/><polyline points="-3,90 10,94 24,84 40,92 55,70 66,76 80,50 90,57 103,38" stroke="#f2bf54" stroke-width="22"/></svg><div class=ball><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#fff" stroke="#0b0907" stroke-width="7"/><path fill="#0b0907" d="M50 31l18 13-7 21H39l-7-21zM50 5l14 7-14 11-14-11zM93 41l-2 17-14-5 3-17zM7 41l13-5 3 17-14 5zM76 87l-13 6-2-15 15-9 7 8zM24 87l-7-10 7-8 15 9-2 15z"/><path stroke="#0b0907" stroke-width="4" d="M50 31V20M68 44l11-5M61 65l7 9M39 65l-7 9M32 44l-11-5"/></svg></div></div>
+  <div class="hero-in">
+    <div>
+      <h1 class="st"><span class="a" data-t="Read the match">Read the match</span> <span class="b" data-t="before kick-off">before kick-off</span></h1>
+      <p class="lead">Win chances, likeliest scores and the reasons behind them, for every fixture in twelve competitions.</p>
+      <div class="acts"><a class="btn" href="#try">Try the score grid <svg class="ic" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13M11 5l5 5-5 5"/></svg></a><div class="store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.7c0-2.500 2-3.700 2.100-3.800-1.200-1.700-3-1.900-3.600-1.900-1.500-.2-3 .9-3.700.9-.8 0-2-.9-3.200-.9-1.700 0-3.200 1-4.100 2.400-1.700 3-.4 7.500 1.300 10 .8 1.200 1.800 2.500 3.100 2.500 1.200-.1 1.700-.8 3.200-.8s1.900.8 3.200.8c1.300 0 2.200-1.200 3-2.400.9-1.400 1.300-2.700 1.300-2.800 0 0-2.600-1-2.600-4zM14 5.400c.7-.8 1.100-2 1-3.100-1 0-2.200.7-2.900 1.500-.6.700-1.200 1.900-1 3 1.100.1 2.200-.6 2.900-1.400z"/></svg><span><small>Coming soon on the</small><b>App Store</b></span></div><div class="store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.600v18.800c0 .4.500.7.800.4L14.300 12 4.800 2.200c-.3-.3-.8 0-.8.4zM15.500 10.800l2.700-2.700L7.500 2zM15.500 13.200L7.500 22l10.700-6.100zM19.300 8.800L16.600 12l2.700 3.200 2.600-1.500c1.300-.8 1.300-2.600 0-3.400z"/></svg><span><small>Coming soon on</small><b>Google Play</b></span></div></div>
+    </div>
+    <div class="fan"><figure class="poster" data-p="0"><img src="/landing/shots/2.webp" width="660" height="1434" alt="Who wins, and why: the model gives Liverpool a 54% chance against Spurs" decoding="async"></figure><figure class="poster" data-p="1"><img src="/landing/shots/3.webp" width="660" height="1434" alt="Live win chances during Brentford against Newcastle" decoding="async"></figure><figure class="poster" data-p="2"><img src="/landing/shots/1.webp" width="660" height="1434" alt="Match day, sorted: every fixture with a chance for each result" decoding="async"></figure></div>
+  </div>
+</section>
+
+<div class="tick" aria-hidden="true"><div><span>Premier League</span><span>LaLiga</span><span>Serie A</span><span>Bundesliga</span><span>Ligue 1</span><span>Eredivisie</span><span>Championship</span><span>Primeira Liga</span><span>Süper Lig</span><span>Champions League</span><span>Europa League</span><span>Conference League</span><span>Premier League</span><span>LaLiga</span><span>Serie A</span><span>Bundesliga</span><span>Ligue 1</span><span>Eredivisie</span><span>Championship</span><span>Primeira Liga</span><span>Süper Lig</span><span>Champions League</span><span>Europa League</span><span>Conference League</span><span>Premier League</span><span>LaLiga</span><span>Serie A</span><span>Bundesliga</span><span>Ligue 1</span><span>Eredivisie</span><span>Championship</span><span>Primeira Liga</span><span>Süper Lig</span><span>Champions League</span><span>Europa League</span><span>Conference League</span><span>Premier League</span><span>LaLiga</span><span>Serie A</span><span>Bundesliga</span><span>Ligue 1</span><span>Eredivisie</span><span>Championship</span><span>Primeira Liga</span><span>Süper Lig</span><span>Champions League</span><span>Europa League</span><span>Conference League</span></div></div>
+
+<section id="app">
+  <div class="wrap"><div class="head mid"><h2 class="st"><span class="a" data-t="Football predictions,">Football predictions,</span> <span class="b" data-t="explained">explained</span></h2>
+    <p>A percentage on its own says little. MatchMetricz shows what is behind it: the scores it expects, what pushed the number up or down, and how it changes once the ball is rolling.</p></div></div>
+  <div class="gal" id="gal" role="group" aria-label="App screenshots" tabindex="0"><figure class="poster"><img src="/landing/shots/1.webp" width="660" height="1434" alt="Match day, sorted: every fixture with a chance for each result" decoding="async" loading=lazy></figure><figure class="poster"><img src="/landing/shots/2.webp" width="660" height="1434" alt="Who wins, and why: the model gives Liverpool a 54% chance against Spurs" decoding="async" loading=lazy></figure><figure class="poster"><img src="/landing/shots/3.webp" width="660" height="1434" alt="Live win chances during Brentford against Newcastle" decoding="async" loading=lazy></figure><figure class="poster"><img src="/landing/shots/4.webp" width="660" height="1434" alt="The full score grid for Liverpool against Spurs" decoding="async" loading=lazy></figure><figure class="poster"><img src="/landing/shots/5.webp" width="660" height="1434" alt="Behind the number: how each input moves the prediction" decoding="async" loading=lazy></figure><figure class="poster"><img src="/landing/shots/6.webp" width="660" height="1434" alt="The title race from 10,000 simulated seasons" decoding="async" loading=lazy></figure><figure class="poster"><img src="/landing/shots/7.webp" width="660" height="1434" alt="Both line-ups drawn on the pitch" decoding="async" loading=lazy></figure><figure class="poster"><img src="/landing/shots/8.webp" width="660" height="1434" alt="Form and head-to-head history" decoding="async" loading=lazy></figure><figure class="poster"><img src="/landing/shots/9.webp" width="660" height="1434" alt="Twelve competitions, domestic and European" decoding="async" loading=lazy></figure><figure class="poster"><img src="/landing/shots/10.webp" width="660" height="1434" alt="The news feed" decoding="async" loading=lazy></figure></div>
+  <div class="arrows"><button class="round" data-d="-1" aria-label="Previous screenshots"><svg class="ic" viewBox="0 0 20 20"><path d="M12.500 4l-6 6 6 6"/></svg></button><button class="round" data-d="1" aria-label="Next screenshots"><svg class="ic" viewBox="0 0 20 20"><path d="M7.500 4l6 6-6 6"/></svg></button></div>
+  <div class="wrap"><ol class="steps">
+    <li class="card in"><svg class="art" viewBox="0 0 120 120" aria-hidden="true"><g stroke="#0b0907" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><rect x="18" y="32" width="84" height="76" rx="14" fill="#0b0907"/><rect x="18" y="24" width="84" height="76" rx="14" fill="#fff"/><path d="M18 48V38a14 14 0 0 1 14-14h56a14 14 0 0 1 14 14v10z" fill="#1fd655"/><path d="M40 14v18M80 14v18"/><rect x="52" y="60" width="28" height="28" rx="7" fill="#f2bf54"/><path d="M34 64h4M34 82h4M90 64h1M90 82h1"/></g></svg><h3>Pick a match</h3><p>Today’s fixtures and the days around them, sorted by competition, with live games first.</p></li>
+    <li class="card in"><svg class="art" viewBox="0 0 120 120" aria-hidden="true"><g stroke="#0b0907" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><circle cx="60" cy="66" r="44" fill="#0b0907"/><circle cx="60" cy="59" r="44" fill="#fff"/><circle cx="60" cy="59" r="29" fill="none" stroke="#e9dec3" stroke-width="13"/><path d="M60 30a29 29 0 1 1-25 44" fill="none" stroke="#1fd655" stroke-width="13"/><circle cx="60" cy="59" r="44" fill="none"/><path d="M60 59l13-11"/></g></svg><h3>Read the call</h3><p>The likeliest result, its chance and how strong a favourite it really is.</p></li>
+    <li class="card in"><svg class="art" viewBox="0 0 120 120" aria-hidden="true"><g stroke="#0b0907" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><rect x="14" y="34" width="92" height="64" rx="14" fill="#0b0907"/><rect x="14" y="26" width="92" height="64" rx="14" fill="#fff"/><path d="M60 26v64" stroke-width="4"/><path d="M34 46l8-5v34M72 46c4-7 16-6 16 3 0 8-16 14-16 26h17" fill="none" stroke-width="7"/><circle cx="104" cy="26" r="12" fill="#e5322b"/></g></svg><h3>Follow it live</h3><p>Watch the chances swing with every goal until the final whistle.</p></li>
+  </ol></div>
+</section>
+
+<section class="band" id="model"><div class="edge" aria-hidden="true"><i></i><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="-1,72 14,40 30,62 48,24 66,50 84,16 101,42" stroke="#0b0907" stroke-width="24"/><polyline points="-1,72 14,40 30,62 48,24 66,50 84,16 101,42" stroke="#f2bf54" stroke-width="13"/></svg></div>
+  <div class="wrap">
+    <div class="row"><div class="copy in"><h2 class="st"><span class="a" data-t="One score grid.">One score grid.</span> <span class="b" data-t="Every answer.">Every answer.</span></h2><p>The model gives every exact score its own chance. Add up the squares and you get the win, the draw, both teams to score and the number of goals, so the figures always agree with each other.</p>
+      <ul class="checks"><li>Home, draw and away chances</li><li>The five likeliest scores</li><li>Over 2.5 goals and both teams to score</li></ul></div>
+      <div class="duo"><figure class="poster"><img src="/landing/shots/2.webp" width="660" height="1434" alt="Who wins, and why: the model gives Liverpool a 54% chance against Spurs" decoding="async" loading=lazy></figure><figure class="poster"><img src="/landing/shots/4.webp" width="660" height="1434" alt="The full score grid for Liverpool against Spurs" decoding="async" loading=lazy></figure></div></div>
+    <div class="row"><div class="copy in"><h2 class="st"><span class="a" data-t="See what moved">See what moved</span> <span class="b" data-t="the number">the number</span></h2><p>Every input shows its effect in percentage points. If form lifts a team or the market disagrees with the model, you see it, with the detail one tap away.</p>
+      <ul class="checks"><li>Strength, form, venue, rest and head to head</li><li>Model and market side by side</li><li>A summary in plain words</li></ul></div>
+      <div class="duo"><figure class="poster"><img src="/landing/shots/8.webp" width="660" height="1434" alt="Form and head-to-head history" decoding="async" loading=lazy></figure><figure class="poster"><img src="/landing/shots/5.webp" width="660" height="1434" alt="Behind the number: how each input moves the prediction" decoding="async" loading=lazy></figure></div></div>
+  </div>
+</section>
+
+<section id="try">
+  <div class="wrap"><div class="head"><h2 class="st"><span class="a" data-t="Set the goals.">Set the goals.</span> <span class="b" data-t="See the chances.">See the chances.</span></h2><p>Slide how many goals you expect from each side. The grid fills in and the chances follow, the same idea the app is built on.</p></div>
+  <div class="lab card">
+    <div>
+      <div class="pre" role="group" aria-label="Examples"><button data-x="1.4,1.2">Even match</button><button data-x="2.6,0.7">Big favourite</button><button data-x="0.9,0.8">Tight game</button><button data-x="2.3,2">Goal fest</button></div>
+      <label for="h">Home goals expected <output id="ho" for="h"></output></label><input id="h" type="range" min="0.2" max="4" step="0.1" value="1.8" style="--c:var(--go)">
+      <label for="a">Away goals expected <output id="ao" for="a"></output></label><input id="a" type="range" min="0.2" max="4" step="0.1" value="1.1" style="--c:var(--blue)">
+      <div class="wdl" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="three"><div><b id="pw"></b><span>Home win</span></div><div><b id="pd"></b><span>Draw</span></div><div><b id="pl"></b><span>Away win</span></div></div>
+      <div class="facts"><div><span>Likeliest score</span><b id="fs"></b></div><div><span>Over 2.5</span><b id="fo"></b></div><div><span>Both score</span><b id="fb"></b></div></div>
+    </div>
+    <div><div class="grid" id="grid" role="img" aria-label="Chance of each score, home goals down and away goals across"></div>
+      <p class="small">Chance of each score in percent: home goals down, away goals across. Green is a home win, gold a draw, blue an away win. This is a simplified version; the app corrects low scores and weighs far more than two numbers.</p></div>
+  </div></div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap"><div class="head"><h2 class="st"><span class="a" data-t="More than">More than</span> <span class="b" data-t="a prediction">a prediction</span></h2><p>Before, during and after the match, the rest of the story is in the same place.</p></div>
+  <div class="tools"><article class="in"><div><svg class="art" viewBox="0 0 120 120" aria-hidden="true"><g stroke="#0b0907" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><rect x="14" y="34" width="92" height="64" rx="14" fill="#0b0907"/><rect x="14" y="26" width="92" height="64" rx="14" fill="#fff"/><path d="M60 26v64" stroke-width="4"/><path d="M34 46l8-5v34M72 46c4-7 16-6 16 3 0 8-16 14-16 26h17" fill="none" stroke-width="7"/><circle cx="104" cy="26" r="12" fill="#e5322b"/></g></svg><h3>Follow it live.</h3><p>Win chances move with the score and the clock.</p></div><figure class="poster"><img src="/landing/shots/3.webp" width="660" height="1434" alt="Live win chances during Brentford against Newcastle" decoding="async" loading=lazy></figure></article><article class="in"><div><svg class="art" viewBox="0 0 120 120" aria-hidden="true"><g stroke="#0b0907" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M36 24H18c0 22 8 32 22 34M84 24h18c0 22-8 32-22 34" fill="none" stroke-width="7"/><path d="M34 16h52v30c0 18-12 28-26 28S34 64 34 46z" fill="#f2bf54"/><path d="M54 74h12v18H54z" fill="#f2bf54"/><rect x="36" y="92" width="48" height="15" rx="5" fill="#fff"/><path d="M48 28v18" stroke="#fff"/></g></svg><h3>Play out the season.</h3><p>See title, top places and relegation chances for every club.</p></div><figure class="poster"><img src="/landing/shots/6.webp" width="660" height="1434" alt="The title race from 10,000 simulated seasons" decoding="async" loading=lazy></figure></article><article class="in"><div><svg class="art" viewBox="0 0 120 120" aria-hidden="true"><g stroke="#0b0907" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M42 18L16 34l10 24 12-5v52h44V53l12 5 10-24-26-16c-4 10-32 10-36 0z" fill="#fff"/><path d="M52 24v81M68 24v81" stroke="#e5322b" stroke-width="9"/><path d="M42 18L16 34l10 24 12-5v52h44V53l12 5 10-24-26-16c-4 10-32 10-36 0z" fill="none"/></g></svg><h3>Check who starts.</h3><p>Both line-ups on one pitch, with goals and cards.</p></div><figure class="poster"><img src="/landing/shots/7.webp" width="660" height="1434" alt="Both line-ups drawn on the pitch" decoding="async" loading=lazy></figure></article><article class="in"><div><svg class="art" viewBox="0 0 120 120" aria-hidden="true"><g stroke="#0b0907" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><rect x="16" y="24" width="88" height="80" rx="12" fill="#0b0907"/><rect x="16" y="17" width="88" height="80" rx="12" fill="#fff"/><rect x="28" y="30" width="32" height="28" rx="5" fill="#1fd655"/><path d="M72 34h20M72 46h20M72 58h20M28 72h64M28 84h44"/></g></svg><h3>Catch the headlines.</h3><p>Swipe through football news, one story at a time.</p></div><figure class="poster"><img src="/landing/shots/10.webp" width="660" height="1434" alt="The news feed" decoding="async" loading=lazy></figure></article></div></div>
+</section>
+
+<section class="comp"><div class="wrap"><div class="head"><h2 class="st"><span class="a" data-t="Nine leagues.">Nine leagues.</span> <span class="b" data-t="Three European cups.">Three European cups.</span></h2><p>European ties are the hard ones, because clubs rarely meet across borders. The model puts all nine leagues on one scale, using four seasons of European results.</p></div>
+  <ul class="chips in"><li>Premier League<small>England</small></li><li>LaLiga<small>Spain</small></li><li>Serie A<small>Italy</small></li><li>Bundesliga<small>Germany</small></li><li>Ligue 1<small>France</small></li><li>Eredivisie<small>Netherlands</small></li><li>Championship<small>England</small></li><li>Primeira Liga<small>Portugal</small></li><li>Süper Lig<small>Turkey</small></li><li class=eu>Champions League</li><li class=eu>Europa League</li><li class=eu>Conference League</li></ul></div></section>
+
+<section id="faq" style="padding-top:0"><div class="wrap split"><div><h2 class="st"><span class="a" data-t="Good">Good</span> <span class="b" data-t="questions">questions</span></h2></div><div class="faq"><details open><summary>Is MatchMetricz out yet?</summary><p>Not yet. The app is coming soon to iOS and Android, and this page will carry the download links once it is live.</p></details><details><summary>How does it make a prediction?</summary><p>A goals model is fitted on five seasons of results for each domestic league. Team strength, form, home and away records, head to head, rest days and the league table adjust it. Where a bookmaker price exists, the margin is taken out and the price is blended in.</p></details><details><summary>What does a 70% chance mean?</summary><p>That the result should happen about seven times in ten, and fail to happen the other three. Favourites lose. The app shows the chance of every result so you can see how open a match really is.</p></details><details><summary>Which competitions are covered?</summary><p>Nine domestic leagues and the three European club competitions. You choose which ones you follow.</p></details><details><summary>Do predictions change during a match?</summary><p>Yes. Once a match starts, the win chances follow the score and the time left, and you can see how far they have moved since kick-off.</p></details><details><summary>Where does the model run?</summary><p>On iPhone it runs on the phone itself, including the 10,000 season simulations. Fixtures, scores and news are fetched from public sources.</p></details><details><summary>Is this betting advice?</summary><p>No. Everything is for information and entertainment. MatchMetricz takes no bets and links to no bookmaker.</p></details></div></div></section>
+
+<section class="end mid" id="get"><div class="scene" aria-hidden="true" data-line="-3,52 12,30 30,46 48,22 64,40 82,14 103,30"><i class="dots"></i><i class="turf" style="clip-path:polygon(-3% 52%,12% 30%,30% 46%,48% 22%,64% 40%,82% 14%,103% 30%,103% 101%,-3% 101%)"></i><svg class="draw" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="-3,52 12,30 30,46 48,22 64,40 82,14 103,30" transform="translate(0 3.2)" stroke="#0b0907" stroke-width="34"/><polyline points="-3,52 12,30 30,46 48,22 64,40 82,14 103,30" transform="translate(0 3.6)" stroke="#fff" stroke-width="10"/><polyline points="-3,52 12,30 30,46 48,22 64,40 82,14 103,30" stroke="#0b0907" stroke-width="38"/><polyline points="-3,52 12,30 30,46 48,22 64,40 82,14 103,30" stroke="#f2bf54" stroke-width="22"/></svg><div class=ball><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#fff" stroke="#0b0907" stroke-width="7"/><path fill="#0b0907" d="M50 31l18 13-7 21H39l-7-21zM50 5l14 7-14 11-14-11zM93 41l-2 17-14-5 3-17zM7 41l13-5 3 17-14 5zM76 87l-13 6-2-15 15-9 7 8zM24 87l-7-10 7-8 15 9-2 15z"/><path stroke="#0b0907" stroke-width="4" d="M50 31V20M68 44l11-5M61 65l7 9M39 65l-7 9M32 44l-11-5"/></svg></div></div>
+  <div class="wrap"><h2 class="st"><span class="a" data-t="Kick-off is">Kick-off is</span> <span class="b" data-t="coming soon">coming soon</span></h2><p>MatchMetricz is on its way to iPhone and Android.</p><div class="acts"><div class="store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.7c0-2.500 2-3.700 2.100-3.800-1.200-1.700-3-1.900-3.600-1.900-1.500-.2-3 .9-3.700.9-.8 0-2-.9-3.200-.9-1.700 0-3.200 1-4.100 2.400-1.700 3-.4 7.500 1.300 10 .8 1.200 1.800 2.500 3.100 2.500 1.200-.1 1.700-.8 3.200-.8s1.900.8 3.200.8c1.300 0 2.200-1.200 3-2.400.9-1.400 1.300-2.700 1.300-2.800 0 0-2.600-1-2.600-4zM14 5.400c.7-.8 1.100-2 1-3.100-1 0-2.200.7-2.900 1.500-.6.700-1.200 1.900-1 3 1.100.1 2.200-.6 2.900-1.400z"/></svg><span><small>Coming soon on the</small><b>App Store</b></span></div><div class="store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.600v18.800c0 .4.500.7.800.4L14.300 12 4.800 2.200c-.3-.3-.8 0-.8.4zM15.500 10.800l2.700-2.700L7.500 2zM15.500 13.200L7.500 22l10.700-6.100zM19.300 8.800L16.600 12l2.700 3.200 2.600-1.500c1.300-.8 1.300-2.600 0-3.400z"/></svg><span><small>Coming soon on</small><b>Google Play</b></span></div></div></div>
+</section>
 </main>
+</div>
+<footer><div class="wrap"><div><b>MatchMetricz</b>Football predictions, explained.</div><div>
+<p>MatchMetricz publishes probabilities, not certainties. Everything here is for information and entertainment. It is not betting advice. If you gamble, set limits; help is available at <a href="https://www.begambleaware.org" rel="noopener">BeGambleAware.org</a>.</p>
+<p>Not affiliated with any league, club, bookmaker or data provider. Club names and crests belong to their owners and appear only to identify the teams. Screenshots show matches and model figures from 19 December 2026.</p>
+<p class="law"><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a></p></div></div></footer>
+<script src="/landing/site.js"></script>
 </body>
 </html>
